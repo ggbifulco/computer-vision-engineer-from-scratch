@@ -1,28 +1,28 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Vedere come una macchina](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Le basi delle immagini](../README.it.md)
 
-# Pensare in vettori con NumPy
+# NumPy: ragionare per vettori
 
-Shape, broadcasting e operazioni vettoriali: la grammatica in cui è scritto tutto il resto.
+Shape, broadcasting e operazioni vettoriali: le basi per leggere e scrivere qualsiasi codice di machine learning.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 60 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/01-seeing-like-a-machine/01-numpy-vectors/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/numpy-vectors)
 
-## Perché ti serve
+## A cosa serve
 
-Un modello è una catena di operazioni su array. Chi ragiona "per ogni elemento, fai…" scrive codice lento e pieno di indici; chi ragiona per shape legge un'architettura come una frase. La maggior parte dei bug che incontrerai non sarà matematica: sarà un asse al posto di un altro.
+Un modello, in fondo, è una sequenza di operazioni su array. Se ragioni elemento per elemento finisci per scrivere cicli lenti e pieni di indici; se ragioni per shape, riesci a leggere un'architettura quasi come se fosse testo. E la maggior parte dei bug che incontrerai non avrà a che fare con la matematica, ma con un asse usato al posto di un altro.
 
 ## Come funziona
 
-Tre idee bastano per quasi tutto.
+Per gestire quasi tutti i casi bastano tre concetti.
 
-- **Shape come contratto.** `(batch, feature)` dice cosa significa ogni asse. Scrivilo nei commenti: è documentazione che si può verificare.
-- **Broadcasting.** Due shape si confrontano da destra verso sinistra. Due dimensioni sono compatibili se sono uguali o se una vale 1; quella che vale 1 si ripete, senza copiare memoria.
-- **Riduzioni.** `sum`, `mean`, `max` eliminano un asse. Con `keepdims=True` l'asse resta con dimensione 1, pronto per il broadcasting successivo.
+- **La shape è un contratto.** `(batch, feature)` dice che cosa rappresenta ogni asse. Scrivilo nei commenti: è documentazione che puoi verificare con una riga di codice.
+- **Broadcasting.** NumPy confronta le shape da destra verso sinistra. Due dimensioni sono compatibili se sono uguali oppure se una delle due vale 1: in quel caso viene ripetuta, senza occupare altra memoria.
+- **Riduzioni.** `sum`, `mean` e `max` eliminano un asse. Con `keepdims=True` l'asse rimane, con dimensione 1, ed è già pronto per il broadcasting successivo.
 
-Il trucco da ricordare: inserire un asse di dimensione 1 trasforma "confronta ogni riga di A con ogni riga di B" in una singola sottrazione.
+Il trucco che userai più spesso è aggiungere un asse di dimensione 1: così il confronto tra ogni riga di A e ogni riga di B diventa una semplice sottrazione.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Calcoliamo le distanze tra tutte le coppie di punti in due modi, poi usiamo il risultato per un classificatore nearest neighbour completo.
+Calcoliamo in due modi le distanze tra tutte le coppie di punti, poi usiamo il risultato per costruire un classificatore nearest neighbour completo.
 
 ```python
 import numpy as np
@@ -58,7 +58,7 @@ pred = y[dist_vec(test, X).argmin(axis=1)]    # index of the closest training po
 print("accuracy", (pred == truth).mean())
 ```
 
-Eseguilo: `python learn.py run 1`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 1`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 loop 0.594s   vectorised 0.017s
@@ -67,55 +67,55 @@ accuracy 0.86
 
 ## In produzione
 
-La versione vettoriale alloca un array `(n, m, d)`: con 100.000 punti per lato non entra in memoria. In produzione si usa l'identità `|a-b|² = |a|² + |b|² - 2a·b`, che richiede solo una moltiplicazione tra matrici, e si procede a blocchi. È la stessa operazione che un database vettoriale esegue quando cerchi un embedding.
+La versione vettoriale alloca un array `(n, m, d)`, che con 100.000 punti per lato non entra in memoria. In produzione si sfrutta l'identità `|a-b|² = |a|² + |b|² - 2a·b`, che richiede una sola moltiplicazione tra matrici, e si lavora a blocchi. È la stessa operazione che fa un database vettoriale quando cerchi un embedding.
 
-## Dove si rompe
+## Errori tipici
 
-- **Broadcasting silenzioso.** `(n,) - (n, 1)` produce `(n, n)` senza alcun errore. Se una loss è stranamente piatta, stampa le shape.
-- **View o copia.** Uno slice condivide la memoria con l'originale: modificarlo modifica la sorgente. L'indicizzazione con una lista invece copia.
-- **Tipi interi.** Le immagini arrivano in `uint8`: `200 + 100` fa 44. Converti in float prima di fare calcoli.
+- **Broadcasting involontario.** `(n,) - (n, 1)` restituisce una matrice `(n, n)` senza dare errore. Se una loss resta stranamente piatta, per prima cosa stampa le shape.
+- **View e copie.** Uno slice condivide la memoria con l'array originale, quindi se lo modifichi cambi anche quello. Se invece indicizzi con una lista, ottieni una copia.
+- **Tipi interi.** Le immagini di solito arrivano in `uint8`, dove `200 + 100` fa 44. Convertile in float prima di fare qualsiasi calcolo.
 
-## Esercizio: I vicini più prossimi senza far esplodere la memoria
+## Esercizio: Nearest neighbour senza esaurire la memoria
 
-La versione con il broadcasting crea un array `(n, m, d)`: con 5.000 punti per lato e 128 dimensioni sono 25 GB. Usa `|a-b|² = |a|² + |b|² - 2a·b`, poi trova i punti più vicini senza ordinare tutto.
+La versione con il broadcasting crea un array `(n, m, d)`: con 5.000 punti per parte e 128 dimensioni sono 25 GB. Usa invece `|a-b|² = |a|² + |b|² - 2a·b`, poi trova i punti più vicini senza ordinare tutto l'array.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 1
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Riscrivi `dist_vec` con l'identità qui sopra, senza mai creare un array a tre dimensioni. **È fatto quando** `np.allclose` conferma lo stesso risultato e con `n = m = 5000` il codice gira senza superare 1 GB di memoria. Attenzione ai valori negativi minuscoli sotto la radice.
+Riscrivi `dist_vec` usando l'identità vista sopra, senza mai creare un array a tre dimensioni. **Hai finito quando** `np.allclose` conferma che il risultato è lo stesso e, con `n = m = 5000`, il codice resta sotto 1 GB di memoria. Occhio ai valori negativi piccolissimi che possono finire sotto la radice.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
 **1. A ha shape (32, 1, 8) e B ha shape (5, 8). Che shape ha A + B?**
 
-- **A.** Errore: shape incompatibili
+- **A.** Errore: le shape sono incompatibili
 - **B.** (32, 5, 8)
 - **C.** (32, 8)
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Si allinea da destra: 8 con 8, 1 si espande a 5, e la dimensione mancante di B diventa 32.
+**B.** Le shape si allineano partendo da destra: 8 con 8, l'1 si espande a 5 e la dimensione che manca a B diventa 32.
 
 </details>
 
-**2. Perché sottrarre una media di shape (n,) da una matrice (n, d) è pericoloso?**
+**2. Perché è rischioso sottrarre una media di shape (n,) da una matrice (n, d)?**
 
-- **A.** È lento
-- **B.** Perde precisione
-- **C.** Se n = d non dà errore ma sottrae sull'asse sbagliato
+- **A.** Perché è lento
+- **B.** Perché si perde precisione
+- **C.** Perché, se n = d, non dà errore ma sottrae lungo l'asse sbagliato
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Il broadcasting allinea (n,) con l'ultimo asse. Con keepdims=True l'intenzione è esplicita.
+**C.** Il broadcasting allinea (n,) con l'ultimo asse. Con keepdims=True invece si capisce subito cosa volevi fare.
 
 </details>
 
@@ -126,4 +126,4 @@ Riscrivi `dist_vec` con l'identità qui sopra, senza mai creare un array a tre d
 
 ---
 
-[2. Cos'è un'immagine per una macchina →](../02-image-fundamentals/README.it.md)
+[2. Come una macchina vede un'immagine →](../02-image-fundamentals/README.it.md)

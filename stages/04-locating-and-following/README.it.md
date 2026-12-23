@@ -1,25 +1,25 @@
 [Computer Vision Engineer from scratch](../../README.it.md)
 
-# Tappa 4: Localizzare e seguire
+# Modulo 4: Detection, segmentazione e tracking
 
-Riquadri, maschere e identità nel tempo, con dati annotati bene.
+Trovare gli oggetti, ritagliarne i contorni e seguirli nel tempo, partendo da dati annotati bene.
 
 [English](README.md) · Italiano
 
 ## Lezioni
 
-- **13. [Costruire un dataset di immagini](13-vision-data/README.it.md)** (60 min): Linee guida, accordo tra annotatori, active learning e copertura.
-- **14. [Object detection: cosa e dove](14-object-detection/README.it.md)** (100 min): IoU, assegnazione dei bersagli, NMS e un rilevatore che impara davvero.
-- **15. [mAP senza misteri](15-detection-metrics/README.it.md)** (55 min): Come si valuta un rilevatore e perché due mAP uguali possono valere diversamente.
+- **13. [Costruire un dataset di immagini](13-vision-data/README.it.md)** (60 min): Linee guida, accordo tra annotatori, active learning e copertura dei casi reali.
+- **14. [Object detection: cosa c'è e dove si trova](14-object-detection/README.it.md)** (100 min): IoU, target assignment, NMS e un detector che impara davvero.
+- **15. [Capire la mAP](15-detection-metrics/README.it.md)** (55 min): Come si valuta un detector, e perché due mAP uguali possono avere un valore diverso.
 - **16. [Segmentazione con U-Net](16-segmentation/README.it.md)** (90 min): Un'etichetta per ogni pixel: encoder, decoder, skip connection e Dice.
-- **17. [Tracking: la stessa auto, fotogramma dopo fotogramma](17-tracking/README.it.md)** (75 min): Predire, abbinare, aggiornare: un tracker multi-oggetto da zero.
+- **17. [Tracking: seguire gli oggetti nel video](17-tracking/README.it.md)** (75 min): Predire, abbinare, aggiornare: un multi-object tracker scritto da zero.
 
-## Progetto: Contatore su video reale
+## Progetto: Contare oggetti in un video reale
 
-Rileva, segue e conta oggetti che attraversano una linea, in un luogo assente dai dati di addestramento.
+Il sistema rileva, segue e conta gli oggetti che attraversano una linea, in un posto che non compare nei dati di training.
 
-Circa 20 ore. **È finito quando:**
+Circa 20 ore. **Hai finito quando:**
 
-- [ ] Errore di conteggio sotto il 5% su dieci minuti
-- [ ] Linee guida di annotazione e accordo misurato
-- [ ] 20 errori classificati per causa
+- [ ] Su dieci minuti di video l'errore di conteggio è sotto il 5%
+- [ ] Hai scritto le linee guida di annotazione e misurato l'accordo
+- [ ] Hai classificato 20 errori in base alla causa

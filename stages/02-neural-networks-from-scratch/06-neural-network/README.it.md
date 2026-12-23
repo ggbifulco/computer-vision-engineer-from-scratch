@@ -2,23 +2,23 @@
 
 # Una rete neurale completa in NumPy
 
-Forward, backprop e addestramento su dati non lineari, senza framework.
+Forward, backpropagation e training su dati non lineari, senza usare framework.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 100 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/02-neural-networks-from-scratch/06-neural-network/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/neural-network)
 
-## Perché ti serve
+## A cosa serve
 
-Un modello lineare separa i dati con una riga dritta. Il mondo raramente collabora. Una rete neurale impara prima a deformare lo spazio, poi traccia la riga dritta in quello spazio deformato. Scriverla una volta a mano ti dà il modello mentale con cui leggerai CNN e transformer.
+Un modello lineare separa i dati con una retta, ma nella realtà una retta basta di rado. Una rete neurale impara prima a deformare lo spazio e poi a tracciare la retta nello spazio deformato. Scriverne una a mano, almeno una volta, ti dà le basi per capire davvero CNN e transformer.
 
 ## Come funziona
 
-Un layer fa due cose: una trasformazione affine `z = xW + b` e una non linearità, per esempio `ReLU(z) = max(0, z)`. Impilandone diversi, ognuno lavora sulle feature inventate dal precedente.
+Un layer fa due cose: applica una trasformazione affine `z = xW + b` e poi una funzione non lineare, per esempio `ReLU(z) = max(0, z)`. Quando metti più layer in fila, ognuno lavora sulle feature prodotte da quello precedente.
 
-Il backward segue lo stesso percorso al contrario. Per un layer lineare bastano tre formule: il gradiente dei pesi è `xᵀ · g`, quello dei bias è la somma di `g` sul batch, quello da passare indietro è `g · Wᵀ`. Con softmax e cross-entropy il gradiente iniziale è sorprendentemente semplice: `probabilità - risposta giusta`.
+Il backward ripercorre la stessa strada al contrario. Per un layer lineare bastano tre formule: il gradiente dei pesi è `xᵀ · g`, quello dei bias è la somma di `g` sul batch, quello da passare al layer precedente è `g · Wᵀ`. Se usi softmax e cross-entropy, il gradiente di partenza è sorprendentemente semplice: `probabilità - risposta giusta`.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Tre spirali intrecciate: impossibili per un modello lineare, facili per una rete con due layer nascosti.
+Lavoriamo su tre spirali intrecciate: un modello lineare non può separarle, mentre una rete con due layer nascosti ci riesce facilmente.
 
 ```python
 import numpy as np
@@ -72,7 +72,7 @@ for name, sizes in {"linear": [2, 3], "2 hidden layers": [2, 64, 64, 3]}.items()
     print(f"{name:16s} test accuracy {acc:.2f}")
 ```
 
-Eseguilo: `python learn.py run 6`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 6`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 linear           test accuracy 0.58
@@ -81,31 +81,31 @@ linear           test accuracy 0.58
 
 ## In produzione
 
-In PyTorch questa classe è tre righe di `nn.Sequential`. Quello che resta tuo sono le scelte: quante unità, quanta regolarizzazione, quando fermarsi. Sui dati tabellari, prima di una rete, prova un gradient boosting: spesso vince con meno lavoro. Le reti danno il meglio quando l'ingresso è grezzo, come pixel, audio o testo.
+In PyTorch questa classe diventa un `nn.Sequential` di tre righe. A te restano le scelte: quante unità usare, quanta regolarizzazione, quando fermare il training. Se lavori con dati tabellari, prima di una rete prova il gradient boosting, che spesso va meglio con meno fatica. Le reti danno il massimo quando l'input è grezzo: pixel, audio, testo.
 
-## Dove si rompe
+## Errori tipici
 
-- **Ingressi non scalati.** Una feature tra 0 e 1 accanto a una tra 0 e 100.000 rende la discesa del gradiente uno zigzag. Standardizza usando media e deviazione del solo training set.
-- **ReLU morte.** Con un learning rate troppo alto alcuni neuroni finiscono sempre in zona negativa e non si riprendono più.
-- **Memorizzare invece di imparare.** Accuratezza perfetta in training e mediocre in test: servono più dati, weight decay o un modello più piccolo.
+- **Input non scalati.** Se una feature va da 0 a 1 e un'altra da 0 a 100.000, la gradient descent procede a zigzag. Standardizza i dati usando media e deviazione standard calcolate solo sul training set.
+- **ReLU morte.** Con un learning rate troppo alto alcuni neuroni finiscono stabilmente nella zona negativa e non si attivano più.
+- **Overfitting.** Se l'accuracy è perfetta sul training set e mediocre sul test set, ti servono più dati, un po' di weight decay o un modello più piccolo.
 
-## Esercizio: Una backpropagation che puoi dimostrare corretta
+## Esercizio: Una backpropagation verificata nei numeri
 
-Calcola a mano loss e gradienti di una rete ReLU a due strati con regolarizzazione L2. Un errore di segno qui "quasi" si addestra lo stesso, quindi i test non guardano l'accuratezza: confrontano ogni gradiente con le differenze finite.
+Calcola a mano la loss e i gradienti di una rete ReLU a due layer con regolarizzazione L2. Con un segno sbagliato la rete impara "quasi" lo stesso, quindi i test non guardano l'accuracy: confrontano ogni gradiente con le differenze finite.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 6
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Addestra la stessa classe su un dataset di cifre scritte a mano (`sklearn.datasets.load_digits`). **È fatto quando** superi il 95% su un test set mai usato per scegliere gli iperparametri e hai disegnato le curve di loss di training e validazione.
+Usa la stessa classe per riconoscere cifre scritte a mano (`sklearn.datasets.load_digits`). **Hai finito quando** superi il 95% su un test set che non hai mai usato per scegliere gli iperparametri e hai disegnato le curve di loss di training e validation.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
 **1. Cosa succede se togli tutte le attivazioni non lineari da una rete profonda?**
 
@@ -116,20 +116,20 @@ Addestra la stessa classe su un dataset di cifre scritte a mano (`sklearn.datase
 <details>
 <summary>Risposta</summary>
 
-**A.** Il prodotto di matrici è una matrice: la profondità non aggiunge nulla.
+**A.** Il prodotto di più matrici è ancora una matrice, quindi la profondità non aggiunge nulla.
 
 </details>
 
-**2. Perché non inizializzare tutti i pesi a zero?**
+**2. Perché non si inizializzano tutti i pesi a zero?**
 
-- **A.** La loss sarebbe negativa
-- **B.** I neuroni di un layer riceverebbero lo stesso gradiente e resterebbero identici
-- **C.** Serve più memoria
+- **A.** Perché la loss sarebbe negativa
+- **B.** Perché i neuroni di un layer riceverebbero lo stesso gradiente e resterebbero identici
+- **C.** Perché servirebbe più memoria
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Senza rompere la simmetria, cento neuroni valgono come uno.
+**B.** Se non rompi la simmetria, cento neuroni valgono quanto uno.
 
 </details>
 

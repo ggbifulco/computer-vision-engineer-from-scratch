@@ -1,28 +1,28 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Vedere come una macchina](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Le basi delle immagini](../README.it.md)
 
-# Geometria della fotocamera
+# La geometria della fotocamera
 
-Dal mondo al pixel e ritorno: proiezione, calibrazione, omografie.
+Dal mondo ai pixel e ritorno: proiezione, calibrazione, omografia.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 75 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/01-seeing-like-a-machine/04-camera-geometry/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/camera-geometry)
 
-## Perché ti serve
+## A cosa serve
 
-Un rilevatore dice "auto al pixel 812, 430". L'azienda vuole sapere a quanti metri è e a che velocità va. Il ponte tra pixel e metri è la geometria, che nessuna quantità di dati sostituisce e che spesso si risolve con quattro punti e un sistema lineare.
+Un detector dice "auto al pixel 812, 430". L'azienda vuole sapere a quanti metri si trova e a che velocità va. Per passare dai pixel ai metri serve la geometria, che nessuna quantità di dati può sostituire e che spesso si riduce a quattro punti e un sistema lineare.
 
 ## Come funziona
 
-Il modello di base è il **foro stenopeico**: un punto `(X, Y, Z)` finisce nel pixel `u = f·X/Z + cx`, `v = f·Y/Z + cy`. La divisione per `Z` è la prospettiva: ciò che è lontano appare piccolo.
+Il modello di base è quello **pinhole**: un punto `(X, Y, Z)` finisce nel pixel `u = f·X/Z + cx`, `v = f·Y/Z + cy`. La prospettiva sta tutta nella divisione per `Z`: più un oggetto è lontano, più appare piccolo.
 
-- **Parametri interni**: focale `f` e centro `(cx, cy)`, propri della fotocamera.
-- **Parametri esterni**: rotazione e traslazione, cioè dove si trova.
-- **Distorsione**: le lenti curvano le linee, va corretta prima di misurare.
+- **Parametri intrinseci**: la focale `f` e il centro `(cx, cy)`, che dipendono dalla fotocamera.
+- **Parametri estrinseci**: rotazione e traslazione, cioè dove si trova la fotocamera.
+- **Distorsione**: le lenti incurvano le linee, quindi va corretta prima di misurare.
 
-Se i punti di interesse stanno su un **piano**, come una strada o un campo, il passaggio pixel → metri è una matrice 3×3 chiamata **omografia**. Quattro corrispondenze bastano per calcolarla. Con corrispondenze imperfette si usa **RANSAC**: prova molti gruppi di quattro e tiene quello che mette d'accordo più punti.
+Se i punti che ti interessano stanno su un **piano**, come una strada o un campo da gioco, per passare dai pixel ai metri basta una matrice 3×3 chiamata **omografia**, che si calcola con quattro corrispondenze. Se alcune corrispondenze sono sbagliate si usa **RANSAC**, che prova molti gruppi di quattro punti e tiene quello con cui sono d'accordo più punti.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Una camera virtuale guarda una strada. Stimiamo l'omografia da punti noti, alcuni sbagliati, e misuriamo la velocità di un'auto.
+Una fotocamera virtuale inquadra una strada. Stimiamo l'omografia da punti noti, alcuni dei quali sbagliati, e misuriamo la velocità di un'auto.
 
 ```python
 import numpy as np
@@ -77,7 +77,7 @@ print("car moved", np.linalg.norm(car[1] - car[0]).round(), "pixels")
 print(f"true 72.0 km/h | all points {speed(H_all):.1f} | RANSAC {speed(H):.1f} using {inliers.sum()} of 30 points")
 ```
 
-Eseguilo: `python learn.py run 4`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 4`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 car moved 51.0 pixels
@@ -86,55 +86,55 @@ true 72.0 km/h | all points 62.7 | RANSAC 71.7 using 24 of 30 points
 
 ## In produzione
 
-Calibra ogni telecamera con una scacchiera e una ventina di viste (`cv2.calibrateCamera`), poi conserva i parametri accanto al flusso video. Per un oggetto usa il punto in cui **tocca terra**, il centro del lato inferiore del riquadro: solo quello sta sul piano. Controlla periodicamente alcuni punti fissi: basta un urto perché tutte le misure slittino.
+Calibra ogni telecamera con una scacchiera e una ventina di scatti (`cv2.calibrateCamera`), poi conserva i parametri insieme allo stream. Per ogni oggetto usa il punto in cui **tocca terra**, cioè il centro del lato inferiore del bounding box: è l'unico che sta davvero sul piano. Ogni tanto ricontrolla qualche punto fisso, perché basta un urto per falsare tutte le misure.
 
-## Dove si rompe
+## Errori tipici
 
-- **Misurare lontano dai punti di calibrazione.** Verso l'orizzonte un pixel vale metri: l'errore esplode.
-- **Ridimensionare senza aggiornare `K`.** Dimezzando l'immagine si dimezzano anche focale e centro.
-- **Ignorare la distorsione grandangolare.** Le strade ai bordi risultano curve.
+- **Misurare lontano dai punti di calibrazione.** Vicino all'orizzonte un pixel vale metri e l'errore esplode.
+- **Ridimensionare senza aggiornare `K`.** Se dimezzi l'immagine, si dimezzano anche focale e centro.
+- **Ignorare la distorsione dei grandangoli.** Ai bordi le strade risultano curve.
 
-## Esercizio: Profondità da due viste
+## Esercizio: Ricavare la profondità da due viste
 
-Una sola immagine non può darti la distanza; due sì. Triangola un punto dalla sua posizione in due fotocamere calibrate, poi usa l'errore di riproiezione per scoprire le corrispondenze sbagliate.
+Da una sola immagine non puoi sapere a che distanza si trova un punto, da due sì. Triangola un punto partendo dalla sua posizione in due fotocamere calibrate, poi usa l'errore di riproiezione per scoprire le corrispondenze sbagliate.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 4
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Riprendi un tavolo o un cortile da un'angolazione qualsiasi e produci la vista dall'alto in scala. **È fatto quando** misuri tre distanze sull'immagine raddrizzata con un errore sotto il 3% rispetto al metro.
+Riprendi un tavolo o un cortile da un'angolazione qualsiasi e ricava la vista dall'alto, in scala. **Hai finito quando** misuri tre distanze sull'immagine raddrizzata con un errore sotto il 3% rispetto al metro.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Da una singola immagine, senza altre informazioni, puoi sapere la distanza di un punto?**
+**1. Da una sola immagine, senza altre informazioni, puoi sapere a che distanza si trova un punto?**
 
 - **A.** Sì, dal pixel
 - **B.** Sì, dalla lunghezza focale
-- **C.** No: tutti i punti sullo stesso raggio cadono sullo stesso pixel
+- **C.** No: tutti i punti sullo stesso raggio finiscono sullo stesso pixel
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Serve un vincolo: un piano noto, una dimensione nota, una seconda vista.
+**C.** Serve un'informazione in più: un piano noto, una dimensione nota o una seconda vista.
 
 </details>
 
 **2. Quando un'omografia è esatta?**
 
-- **A.** Quando i punti stanno su un piano, o la camera ruota soltanto
+- **A.** Quando i punti stanno su un piano, oppure la fotocamera ruota soltanto
 - **B.** Sempre
 - **C.** Solo con immagini in bianco e nero
 
 <details>
 <summary>Risposta</summary>
 
-**A.** Oggetti fuori dal piano subiscono parallasse e risultano deformati.
+**A.** Gli oggetti fuori dal piano sono soggetti a parallasse e risultano deformati.
 
 </details>
 
@@ -145,4 +145,4 @@ Riprendi un tavolo o un cortile da un'angolazione qualsiasi e produci la vista d
 
 ---
 
-[← 3. Filtri, bordi e visione classica](../03-image-filtering/README.it.md) &nbsp;·&nbsp; [5. Gradienti e autodiff da zero →](../../02-neural-networks-from-scratch/05-gradients-autodiff/README.it.md)
+[← 3. Filtri, bordi e computer vision classica](../03-image-filtering/README.it.md) &nbsp;·&nbsp; [5. Gradienti e autodiff da zero →](../../02-neural-networks-from-scratch/05-gradients-autodiff/README.it.md)

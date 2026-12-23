@@ -1,26 +1,26 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Riconoscere](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Classificare immagini](../README.it.md)
 
-# ResNet: come andare in profondità
+# ResNet: come addestrare reti profonde
 
-Blocchi residui, batch norm e lo scheletro di una CNN moderna.
+Blocchi residui, batch norm e la struttura di una CNN moderna.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 80 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/03-recognising/10-resnet/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/resnet)
 
-## Perché ti serve
+## A cosa serve
 
-Fino al 2015 aggiungere strati oltre un certo punto peggiorava le reti, perfino sui dati di addestramento. La soluzione è una riga: `uscita = x + f(x)`. Oggi quella riga è dentro ogni ResNet, ogni transformer, ogni modello di diffusione.
+Fino al 2015, oltre un certo punto, aggiungere layer peggiorava le reti, perfino sui dati di training. La soluzione sta in una riga: `output = x + f(x)`. Oggi quella riga si trova in ogni ResNet, in ogni transformer e in ogni modello di diffusione.
 
 ## Come funziona
 
-Con la **connessione residua** un blocco impara solo la correzione da applicare. Se non serve nulla, basta che `f(x)` vada a zero: facile. Durante il backward il gradiente ha una strada libera fino ai primi strati.
+Con la **residual connection** un blocco deve imparare solo la correzione da applicare. Se non serve nessuna correzione basta che `f(x)` vada a zero, e questo è facile. Durante il backward, inoltre, il gradiente ha una strada libera fino ai primi layer.
 
-Lo **scheletro** di una CNN segue sempre lo stesso ritmo: uno stem che riduce la risoluzione, poi quattro stadi. A ogni stadio lato dimezzato e canali raddoppiati: meno "dove", più "cosa". Alla fine una media globale trasforma la mappa in un vettore, e un layer lineare classifica.
+Il **backbone** di una CNN segue quasi sempre lo stesso schema: uno stem che riduce la risoluzione e poi quattro stadi. A ogni stadio il lato si dimezza e i canali raddoppiano, quindi si perde un po' di "dove" e si guadagna in "cosa". Alla fine un global average pooling trasforma la feature map in un vettore e un layer lineare lo classifica.
 
-**Batch norm** normalizza ogni canale usando il batch corrente in addestramento e medie accumulate in valutazione. Da qui l'importanza di `model.eval()`.
+La **batch norm** normalizza ogni canale: durante il training usa il batch corrente, in valutazione le medie accumulate. Ecco perché `model.eval()` è così importante.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Prima misuriamo il gradiente che arriva al primo strato, con e senza residui. Poi una piccola ResNet completa su immagini sintetiche.
+Per prima cosa misuriamo il gradiente che arriva al primo layer, con e senza residual connection. Poi scriviamo una piccola ResNet completa e la proviamo su immagini sintetiche.
 
 ```python
 import torch
@@ -69,9 +69,9 @@ for epoch in range(4):
     with torch.inference_mode(): print(f"epoch {epoch}: test accuracy {(net(Xt).argmax(1) == yt).float().mean():.1%}")
 ```
 
-In una rete sana i due gradienti sono dello stesso ordine di grandezza. Senza residui, qui, quello del primo blocco è oltre cento volte più grande: nessun learning rate va bene per tutti gli strati. In reti senza batch norm succede spesso il contrario e il gradiente svanisce. In entrambi i casi il rimedio è la strada diretta `x + f(x)`.
+In una rete sana i due gradienti hanno lo stesso ordine di grandezza. Qui, senza residual connection, quello del primo blocco è oltre cento volte più grande, e nessun learning rate può andare bene per tutti i layer. Nelle reti senza batch norm spesso succede il contrario e il gradiente svanisce. In entrambi i casi la soluzione è la strada diretta `x + f(x)`.
 
-Eseguilo: `python learn.py run 10`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 10`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 50 layers, residual=False: gradient first block / last block = 1.2e+02
@@ -84,33 +84,33 @@ epoch 3: test accuracy 100.0%
 
 ## In produzione
 
-Non scrivere la tua ResNet per un progetto: prendi uno scheletro pre-addestrato da `timm` o `torchvision`. ResNet-50 resta un ottimo punto di partenza, ConvNeXt un aggiornamento solido, EfficientNet e MobileNet scelte sensate su dispositivi piccoli. Confronta la **latenza misurata** sul tuo hardware e non il numero di operazioni: spesso non vanno d'accordo.
+In un progetto vero non scrivere la tua ResNet: prendi un backbone pre-addestrato da `timm` o `torchvision`. ResNet-50 è ancora un'ottima base di partenza, ConvNeXt è un'alternativa più recente e solida, EfficientNet e MobileNet sono buone scelte per i dispositivi piccoli. Confronta la **latenza misurata** sul tuo hardware e non il numero di operazioni, perché spesso raccontano due storie diverse.
 
-## Dove si rompe
+## Errori tipici
 
-- **`model.eval()` dimenticato.** Con batch norm il risultato di un'immagine dipende da quelle che le stanno accanto.
-- **Scorrere troppo presto a bassa risoluzione.** Gli oggetti piccoli spariscono già nello stem.
-- **Congelare i pesi ma non batch norm.** Le statistiche continuano a cambiare e il modello "congelato" deriva.
+- **`model.eval()` dimenticato.** Con la batch norm il risultato di un'immagine dipende dalle altre del batch.
+- **Ridurre troppo presto la risoluzione.** Gli oggetti piccoli spariscono già nello stem.
+- **Congelare i pesi ma non la batch norm.** Le statistiche continuano a cambiare e il modello "congelato" si modifica lo stesso.
 
 ## Esercizio: Fondere la batch norm nella convoluzione
 
-In inferenza la batch norm è solo una moltiplicazione e una somma per canale, quindi può essere assorbita dalla convoluzione che la precede. Stesse uscite, un layer in meno: lo fanno tutti gli strumenti di rilascio. Poi prevedi quando un blocco ResNet ha bisogno di una proiezione sulla scorciatoia.
+In inferenza la batch norm è solo una moltiplicazione e una somma per ogni canale, quindi si può incorporare nella convoluzione che la precede. Gli output sono gli stessi con un layer in meno, ed è quello che fanno tutti gli strumenti di deploy. Poi stabilisci quando un blocco ResNet ha bisogno di una proiezione sulla skip connection.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 10
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Addestra su CIFAR-10 una rete da 20 e una da 56 strati, con e senza residui. **È fatto quando** riproduci il grafico del paper: la rete profonda senza residui ha un errore di *training* maggiore.
+Addestra su CIFAR-10 una rete da 20 layer e una da 56, con e senza residual connection. **Hai finito quando** riproduci il grafico del paper: la rete profonda senza residual connection ha un errore di *training* più alto.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Una rete da 50 strati senza connessioni residue va peggio di una da 20 anche in training. È overfitting?**
+**1. Una rete da 50 layer senza residual connection va peggio di una da 20 anche sul training set. È overfitting?**
 
 - **A.** No: è un problema di ottimizzazione
 - **B.** Sì, è troppo grande
@@ -119,20 +119,20 @@ Addestra su CIFAR-10 una rete da 20 e una da 56 strati, con e senza residui. **�
 <details>
 <summary>Risposta</summary>
 
-**A.** Se fosse overfitting l'errore di training sarebbe più basso, non più alto.
+**A.** Con l'overfitting l'errore di training sarebbe più basso, non più alto.
 
 </details>
 
-**2. Batch di 2 immagini per via della memoria. Cosa va storto?**
+**2. Per limiti di memoria usi batch da 2 immagini. Che cosa può andare storto?**
 
 - **A.** Il learning rate diventa negativo
-- **B.** Le statistiche di batch norm sono troppo rumorose
+- **B.** Le statistiche della batch norm sono troppo rumorose
 - **C.** Le convoluzioni non funzionano
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Media e varianza stimate su due esempi. Usa GroupNorm o congela batch norm.
+**B.** Media e varianza sono stimate su due soli esempi. Usa GroupNorm o congela la batch norm.
 
 </details>
 
@@ -143,4 +143,4 @@ Addestra su CIFAR-10 una rete da 20 e una da 56 strati, con e senza residui. **�
 
 ---
 
-[← 9. Convoluzioni e campo recettivo](../09-convolutions/README.it.md) &nbsp;·&nbsp; [11. Data augmentation che riflette la realtà →](../11-image-augmentation/README.it.md)
+[← 9. Convoluzioni e receptive field](../09-convolutions/README.it.md) &nbsp;·&nbsp; [11. Data augmentation realistica →](../11-image-augmentation/README.it.md)

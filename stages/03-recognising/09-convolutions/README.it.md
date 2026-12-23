@@ -1,29 +1,29 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Riconoscere](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Classificare immagini](../README.it.md)
 
-# Convoluzioni e campo recettivo
+# Convoluzioni e receptive field
 
-Condividere i pesi nello spazio, e calcolare quanto vede ogni neurone.
+Usare gli stessi pesi su tutta l'immagine e calcolare quanto vede ogni neurone.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 70 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/03-recognising/09-convolutions/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/convolutions)
 
-## Perché ti serve
+## A cosa serve
 
-Un layer denso su una foto da 224×224 a colori, con mille neuroni, ha 150 milioni di pesi e deve reimparare "bordo verticale" in ogni posizione. La convoluzione sfrutta due fatti sulle immagini: i pixel vicini sono legati, e un gatto è un gatto ovunque si trovi.
+Un layer fully connected con mille neuroni, su una foto a colori 224×224, ha 150 milioni di pesi e deve imparare da capo cos'è un bordo verticale in ogni posizione. La convoluzione sfrutta due proprietà delle immagini: i pixel vicini sono legati tra loro, e un gatto è un gatto ovunque si trovi.
 
 ## Come funziona
 
-Un kernel piccolo scorre sull'immagine e usa gli **stessi pesi** ovunque. Ogni kernel produce una mappa: "quanto c'è di questo motivo, qui". Con molti kernel ottieni molti canali, e gli strati successivi combinano motivi semplici in motivi complessi.
+Un piccolo kernel scorre sull'immagine e usa gli **stessi pesi** dappertutto. Ogni kernel produce una feature map, che dice quanto un certo pattern è presente in ogni punto. Con tanti kernel ottieni tanti canali, e i layer successivi combinano pattern semplici in pattern sempre più complessi.
 
-Tre formule da sapere:
+Ci sono tre formule da conoscere:
 - **Dimensione**: `⌊(n + 2p − k) / s⌋ + 1`
 - **Parametri**: `k · k · canali_in · canali_out + canali_out`
-- **Campo recettivo**: a ogni strato cresce di `(k − 1) ×` prodotto degli stride precedenti
+- **Receptive field**: a ogni layer cresce di `(k − 1) ×` il prodotto degli stride precedenti
 
-L'ultima risponde a una domanda pratica: se l'oggetto è largo 200 pixel e il campo recettivo è 60, il modello non può mai vederlo intero.
+L'ultima risponde a una domanda molto pratica: se l'oggetto è largo 200 pixel e il receptive field è di 60, il modello non potrà mai vederlo tutto intero.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Convoluzione da zero, verificata contro PyTorch. Poi il campo recettivo calcolato con la formula e misurato con i gradienti.
+Scriviamo la convoluzione da zero e la verifichiamo con PyTorch. Poi calcoliamo il receptive field con la formula e lo misuriamo con i gradienti.
 
 ```python
 import numpy as np, torch
@@ -59,7 +59,7 @@ for name, spec in specs.items():
     print(f"{name:17s} formula {receptive_field(spec)}, measured {measured}")
 ```
 
-Eseguilo: `python learn.py run 9`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 9`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 matches PyTorch, output (8, 16, 16) parameters 224
@@ -70,33 +70,33 @@ with two strides  formula 21, measured 21
 
 ## In produzione
 
-Per dispositivi piccoli si usano convoluzioni **separabili**: prima una per canale, poi una 1×1 che li mescola. Con kernel 3×3 costano circa 8-9 volte meno. Per vedere più lontano senza ridurre la risoluzione c'è la dilatazione, che allarga il kernel lasciando spazi. Il campo recettivo effettivo è comunque più piccolo di quello teorico: i pixel centrali pesano di più.
+Sui dispositivi piccoli si usano le convoluzioni **depthwise separable**: prima una per ogni canale, poi una 1×1 che li combina. Con un kernel 3×3 costano circa 8-9 volte meno. Per vedere più lontano senza abbassare la risoluzione c'è la dilation, che allarga il kernel lasciando degli spazi vuoti. Tieni presente che il receptive field effettivo è più piccolo di quello teorico, perché i pixel centrali pesano di più.
 
-## Dove si rompe
+## Errori tipici
 
-- **Credere all'invarianza perfetta.** Con gli stride, spostare l'immagine di un pixel può cambiare la previsione. L'augmentation aiuta.
+- **Dare per scontata l'invarianza alla traslazione.** Con gli stride, basta spostare l'immagine di un pixel per cambiare la predizione. La data augmentation aiuta.
 - **Dimensioni che non tornano** tra encoder e decoder, quando il lato non è divisibile per 32.
-- **Effetti di bordo.** Il padding con zeri crea una cornice artificiale che il modello impara a riconoscere.
+- **Effetti ai bordi.** Il padding con zeri crea una cornice artificiale che il modello impara a riconoscere.
 
-## Esercizio: Pooling, ricostruzione e conto finale
+## Esercizio: Pooling, convoluzione trasposta e costo di un layer
 
-Completa i mattoni di base: max pooling, la convoluzione trasposta che risale di risoluzione, e una funzione che dice quanto costa un layer, così vedi perché le reti mobili dividono una convoluzione in due.
+Completa gli elementi di base di una CNN: il max pooling, la convoluzione trasposta che aumenta la risoluzione e una funzione che calcola quanto costa un layer. Capirai perché le reti per dispositivi mobili dividono una convoluzione in due.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 9
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Calcola il campo recettivo di ogni stadio di una ResNet-18 e confrontalo con la dimensione degli oggetti in un dataset a tua scelta. **È fatto quando** sai dire quale stadio dovrebbe occuparsi degli oggetti piccoli, medi e grandi.
+Calcola il receptive field di ogni stadio di una ResNet-18 e confrontalo con le dimensioni degli oggetti in un dataset a tua scelta. **Hai finito quando** sai dire quale stadio è più adatto agli oggetti piccoli, medi e grandi.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Ingresso 224×224, kernel 3, stride 2, padding 1. Uscita?**
+**1. Input 224×224, kernel 3, stride 2, padding 1. Quanto misura l'output?**
 
 - **A.** 224×224
 - **B.** 112×112
@@ -113,12 +113,12 @@ Calcola il campo recettivo di ogni stadio di una ResNet-18 e confrontalo con la 
 
 - **A.** una 3×3
 - **B.** una 9×9
-- **C.** una 7×7, con meno parametri
+- **C.** una 7×7, ma con meno parametri
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Ogni strato aggiunge 2 pixel: 3 → 5 → 7. E ci sono tre non linearità invece di una.
+**C.** Ogni layer aggiunge 2 pixel: 3 → 5 → 7. E ci sono tre non linearità invece di una.
 
 </details>
 
@@ -129,4 +129,4 @@ Calcola il campo recettivo di ogni stadio di una ResNet-18 e confrontalo con la 
 
 ---
 
-[← 8. Quando la rete non impara](../../02-neural-networks-from-scratch/08-training-debugging/README.it.md) &nbsp;·&nbsp; [10. ResNet: come andare in profondità →](../10-resnet/README.it.md)
+[← 8. Cosa fare quando la rete non impara](../../02-neural-networks-from-scratch/08-training-debugging/README.it.md) &nbsp;·&nbsp; [10. ResNet: come addestrare reti profonde →](../10-resnet/README.it.md)

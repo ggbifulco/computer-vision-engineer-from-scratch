@@ -2,23 +2,23 @@
 
 # Gradienti e autodiff da zero
 
-Un motore di derivazione automatica in 50 righe: lo stesso principio di PyTorch.
+Un motore di differenziazione automatica in 50 righe, basato sullo stesso principio di PyTorch.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 100 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/02-neural-networks-from-scratch/05-gradients-autodiff/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/gradients-autodiff)
 
-## Perché ti serve
+## A cosa serve
 
-Addestrare significa rispondere milioni di volte a una sola domanda: "se tocco questo peso, la loss sale o scende, e di quanto?". L'autodiff risponde per tutti i pesi insieme, al costo di poche volte il calcolo in avanti. Costruirlo una volta toglie il mistero a qualsiasi framework.
+Durante il training ti fai la stessa domanda milioni di volte: se tocco questo peso, la loss sale o scende? E di quanto? L'autodiff risponde per tutti i pesi insieme, a un costo di poche volte superiore a quello del forward. Una volta che ne hai scritto uno, nessun framework ti sembrerà più misterioso.
 
 ## Come funziona
 
-Ogni operazione semplice conosce la propria derivata locale. Mentre calcoli in avanti, registri chi ha prodotto cosa: nasce un grafo. Poi lo percorri al contrario, e ogni nodo moltiplica il gradiente che riceve per la propria derivata locale e lo passa agli ingressi. Questa è la regola della catena, applicata nodo per nodo.
+Ogni operazione elementare conosce la propria derivata locale. Durante il forward tieni traccia di quale operazione ha prodotto ogni valore, e così costruisci un grafo. Poi lo percorri al contrario: ogni nodo moltiplica il gradiente che riceve per la propria derivata locale e passa il risultato ai suoi input. È la chain rule, applicata un nodo alla volta.
 
-La discesa del gradiente usa il risultato: `peso -= learning_rate * gradiente`. Il learning rate è la lunghezza del passo. Troppo corto e non arrivi, troppo lungo e voli via.
+A quel punto entra in gioco la gradient descent: `peso -= learning_rate * gradiente`. Il learning rate è la lunghezza del passo: se è troppo piccolo non arrivi mai, se è troppo grande il training diverge.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Il motore completo, verificato contro le differenze finite, e poi usato per trovare i parametri di una retta.
+Scriviamo il motore completo, lo verifichiamo con le differenze finite e lo usiamo per trovare i parametri di una retta.
 
 ```python
 import math
@@ -82,7 +82,7 @@ for step in range(200):
 print(f"w={w.data:.3f}  c={c.data:.3f}  loss={loss.data:.2e}")
 ```
 
-Eseguilo: `python learn.py run 5`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 5`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 autodiff 0.646774   finite differences 0.646774
@@ -91,55 +91,55 @@ w=3.000  c=1.000  loss=2.66e-31
 
 ## In produzione
 
-PyTorch fa la stessa cosa su tensori invece che su singoli numeri, con derivate scritte in C++ e CUDA. Per aggiornare i pesi quasi nessuno usa la discesa semplice: AdamW mantiene una media mobile dei gradienti e adatta il passo a ogni parametro. Il controllo con le differenze finite resta il test giusto ogni volta che scrivi un'operazione personalizzata: si chiama `torch.autograd.gradcheck`.
+PyTorch fa la stessa cosa, ma su tensori invece che su singoli numeri e con derivate scritte in C++ e CUDA. Per aggiornare i pesi quasi nessuno usa la gradient descent semplice: AdamW tiene una media mobile dei gradienti e adatta il passo a ogni parametro. Il confronto con le differenze finite resta comunque il test da fare ogni volta che scrivi un'operazione custom, e in PyTorch lo trovi già pronto in `torch.autograd.gradcheck`.
 
-## Dove si rompe
+## Errori tipici
 
-- **Gradienti non azzerati.** Si accumulano da un passo all'altro. In PyTorch è il classico `zero_grad()` dimenticato.
-- **Gradienti che svaniscono.** La derivata di `tanh` è al massimo 1 e di solito molto meno: venti layer in fila moltiplicano numeri piccoli e i primi layer smettono di imparare.
-- **Operazioni non derivabili.** `argmax` e gli arrotondamenti interrompono il grafo. Il codice funziona, il gradiente è zero.
+- **Gradienti non azzerati.** Si accumulano da uno step all'altro. In PyTorch è il classico `zero_grad()` dimenticato.
+- **Vanishing gradient.** La derivata di `tanh` arriva al massimo a 1 e di solito è molto più bassa. Con venti layer in fila moltiplichi tanti numeri piccoli, e i primi layer smettono di imparare.
+- **Operazioni non derivabili.** `argmax` e gli arrotondamenti interrompono il grafo: il codice gira, ma il gradiente è zero.
 
-## Esercizio: Estendi il motore: exp, log, potenze
+## Esercizio: Estendere l'autodiff: exp, log e potenze
 
-Il motore qui sotto conosce solo somma e prodotto. Aggiungi `exp`, `log` e potenze costanti, ciascuna con la propria derivata locale, poi costruisci una sigmoide usando quelle. I test confrontano ogni gradiente con le differenze finite, lo stesso controllo che dovresti usare sul tuo codice.
+Il motore qui sotto conosce solo somma e prodotto. Aggiungi `exp`, `log` e le potenze con esponente costante, ognuna con la sua derivata locale, poi usale per costruire una sigmoide. I test confrontano ogni gradiente con le differenze finite: è lo stesso controllo che dovresti fare sul tuo codice.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 5
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Aggiungi a `Value` le operazioni `exp`, `log` e la potenza, poi esprimi una sigmoide usando solo quelle. **È fatto quando** ogni operazione supera il confronto con le differenze finite in almeno cinque punti scelti a caso.
+Aggiungi a `Value` le operazioni `exp`, `log` e l'elevamento a potenza, poi scrivi una sigmoide usando solo quelle. **Hai finito quando** ogni operazione supera il confronto con le differenze finite in almeno cinque punti scelti a caso.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Perché in backward si scrive `grad +=` e non `grad =`?**
+**1. Perché nel backward si scrive `grad +=` e non `grad =`?**
 
-- **A.** Per velocità
-- **B.** Una variabile usata più volte riceve contributi da ogni percorso
-- **C.** Per evitare overflow
+- **A.** Per andare più veloci
+- **B.** Perché una variabile usata più volte riceve un contributo da ogni percorso
+- **C.** Per evitare l'overflow
 
 <details>
 <summary>Risposta</summary>
 
-**B.** La regola della catena somma i contributi di tutti i percorsi che portano all'uscita.
+**B.** La chain rule somma i contributi di tutti i percorsi che portano all'output.
 
 </details>
 
-**2. La loss oscilla e poi diventa NaN. Prima mossa?**
+**2. La loss oscilla e poi diventa NaN. Qual è la prima cosa da provare?**
 
 - **A.** Aggiungere layer
-- **B.** Più epoche
-- **C.** Ridurre il learning rate
+- **B.** Aumentare le epoche
+- **C.** Abbassare il learning rate
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Passi troppo lunghi scavalcano il minimo e rimbalzano sempre più in alto.
+**C.** Se i passi sono troppo lunghi, l'optimizer scavalca il minimo e rimbalza sempre più in alto.
 
 </details>
 
@@ -150,4 +150,4 @@ Aggiungi a `Value` le operazioni `exp`, `log` e la potenza, poi esprimi una sigm
 
 ---
 
-[← 4. Geometria della fotocamera](../../01-seeing-like-a-machine/04-camera-geometry/README.it.md) &nbsp;·&nbsp; [6. Una rete neurale completa in NumPy →](../06-neural-network/README.it.md)
+[← 4. La geometria della fotocamera](../../01-seeing-like-a-machine/04-camera-geometry/README.it.md) &nbsp;·&nbsp; [6. Una rete neurale completa in NumPy →](../06-neural-network/README.it.md)

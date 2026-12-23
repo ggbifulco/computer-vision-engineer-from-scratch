@@ -1,24 +1,24 @@
 [Computer Vision Engineer from scratch](../../README.it.md)
 
-# Tappa 2: Reti neurali da zero
+# Modulo 2: Reti neurali da zero
 
-Il motore dell'apprendimento, prima di applicarlo alle immagini.
+Come impara una rete, prima di applicarla alle immagini.
 
 [English](README.md) · Italiano
 
 ## Lezioni
 
-- **5. [Gradienti e autodiff da zero](05-gradients-autodiff/README.it.md)** (100 min): Un motore di derivazione automatica in 50 righe: lo stesso principio di PyTorch.
-- **6. [Una rete neurale completa in NumPy](06-neural-network/README.it.md)** (100 min): Forward, backprop e addestramento su dati non lineari, senza framework.
-- **7. [Il training loop in PyTorch, riga per riga](07-pytorch-training-loop/README.it.md)** (80 min): Dataset, loop, validazione e checkpoint: lo scheletro che riuserai in ogni progetto.
-- **8. [Quando la rete non impara](08-training-debugging/README.it.md)** (60 min): Un protocollo di diagnosi: dal singolo batch alle curve, un sospetto alla volta.
+- **5. [Gradienti e autodiff da zero](05-gradients-autodiff/README.it.md)** (100 min): Un motore di differenziazione automatica in 50 righe, basato sullo stesso principio di PyTorch.
+- **6. [Una rete neurale completa in NumPy](06-neural-network/README.it.md)** (100 min): Forward, backpropagation e training su dati non lineari, senza usare framework.
+- **7. [Il training loop in PyTorch, riga per riga](07-pytorch-training-loop/README.it.md)** (80 min): Dataset, loop, validation e checkpoint: la struttura che riuserai in ogni progetto.
+- **8. [Cosa fare quando la rete non impara](08-training-debugging/README.it.md)** (60 min): Un metodo di debug: dal singolo batch alle curve, un controllo alla volta.
 
-## Progetto: Kit di addestramento personale
+## Progetto: Il tuo template per il training
 
-Uno scheletro PyTorch con pre-volo, ripresa da checkpoint e registrazione delle prove. Lo userai in ogni tappa successiva.
+Un template PyTorch con controlli prima del training, ripresa da checkpoint e log degli esperimenti. Lo userai in tutti i moduli successivi.
 
-Circa 8 ore. **È finito quando:**
+Circa 8 ore. **Hai finito quando:**
 
-- [ ] Tre bug introdotti apposta vengono scoperti dal pre-volo
-- [ ] Una corsa interrotta riprende con la stessa curva
-- [ ] Documentato in modo che un'altra persona possa usarlo
+- [ ] I controlli iniziali trovano tre bug introdotti apposta
+- [ ] Un training interrotto riprende con la stessa curva
+- [ ] La documentazione basta perché possa usarlo anche un'altra persona

@@ -1,30 +1,30 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Localizzare e seguire](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Detection, segmentazione e tracking](../README.it.md)
 
-# Object detection: cosa e dove
+# Object detection: cosa c'è e dove si trova
 
-IoU, assegnazione dei bersagli, NMS e un rilevatore che impara davvero.
+IoU, target assignment, NMS e un detector che impara davvero.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 100 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/04-locating-and-following/14-object-detection/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/object-detection)
 
-## Perché ti serve
+## A cosa serve
 
-Classificare risponde a una domanda sull'intera immagine. Nel mondo reale ci sono sette auto, due biciclette e un cane, e serve sapere dove. La difficoltà nuova è che il **numero** di risposte non è noto in anticipo, mentre una rete ha un'uscita di dimensione fissa.
+La classificazione risponde a una domanda sull'intera immagine. Nella realtà però ci sono sette auto, due biciclette e un cane, e bisogna sapere dove sono. La difficoltà è che non sai in anticipo **quanti** oggetti troverai, mentre l'output di una rete ha una dimensione fissa.
 
 ## Come funziona
 
-La soluzione dei rilevatori a singolo passaggio: dividere l'immagine in una griglia e far dire a ogni cella "qui c'è il centro di un oggetto? con quali distanze dai bordi? di che classe?".
+I detector single-stage risolvono il problema dividendo l'immagine in una griglia. Per ogni cella la rete risponde a tre domande: qui c'è il centro di un oggetto? A che distanza sono i bordi? Di che classe è?
 
-Quattro ingredienti:
-- **IoU**: area comune diviso area totale di due riquadri. Misura quanto coincidono.
-- **Assegnazione**: quale cella è responsabile di quale oggetto in addestramento. È la scelta che più distingue i modelli moderni.
-- **Loss**: una per la presenza, una per la posizione. Quasi tutte le celle sono sfondo, quindi va bilanciata (focal loss).
-- **NMS**: alla fine si tengono i riquadri più sicuri e si scartano quelli che li coprono troppo.
+Gli ingredienti sono quattro:
+- **IoU**: l'area in comune tra due box divisa per l'area totale. Misura quanto coincidono.
+- **Assignment**: durante il training, quale cella è responsabile di quale oggetto. È la scelta che distingue di più i modelli moderni.
+- **Loss**: una per la presenza e una per la posizione. Quasi tutte le celle sono sfondo, quindi va bilanciata (focal loss).
+- **NMS**: alla fine si tengono i box più sicuri e si scartano quelli che si sovrappongono troppo.
 
-I modelli della famiglia DETR seguono un'altra strada: un insieme fisso di "domande" che un transformer abbina agli oggetti uno a uno, senza NMS.
+I modelli della famiglia DETR seguono un'altra strada: hanno un numero fisso di query, che un transformer abbina una a una agli oggetti, senza bisogno della NMS.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Un rilevatore minimo ma completo, addestrato in un minuto su CPU a trovare da uno a tre rettangoli.
+Scriviamo un detector minimale ma completo e in un minuto di CPU lo addestriamo a trovare da uno a tre rettangoli.
 
 ```python
 import torch
@@ -99,7 +99,7 @@ for img, gt in [sample() for _ in range(200)]:
 print(f"found {found}/{total} objects, false alarms {false}, mean IoU {sum(quality) / len(quality):.2f}")
 ```
 
-Eseguilo: `python learn.py run 14`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 14`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 found 323/330 objects, false alarms 1, mean IoU 0.84
@@ -107,55 +107,55 @@ found 323/330 objects, false alarms 1, mean IoU 0.84
 
 ## In produzione
 
-In un progetto vero parti da un modello pre-addestrato: la famiglia RT-DETR o D-FINE, oppure YOLO. **Controlla la licenza**: alcune implementazioni molto diffuse sono AGPL e richiedono una licenza commerciale per prodotti chiusi. La risoluzione d'ingresso è la leva più forte sugli oggetti piccoli, e per immagini enormi conviene analizzare riquadri sovrapposti e unire i risultati.
+In un progetto vero parti da un modello pre-addestrato, come RT-DETR, D-FINE o YOLO. **Controlla la licenza**: alcune implementazioni molto diffuse sono AGPL e per i prodotti closed source richiedono una licenza commerciale. Per gli oggetti piccoli la cosa che incide di più è la risoluzione di input; con immagini enormi conviene lavorare su tile sovrapposte e poi unire i risultati.
 
-## Dove si rompe
+## Errori tipici
 
-- **Formati dei riquadri confusi.** `x1y1x2y2`, `xywh`, centro normalizzato: disegna sempre le annotazioni prima di addestrare.
-- **Oggetti non annotati.** Il modello viene punito quando li trova, e impara a ignorarli.
-- **Nessuna immagine vuota nel dataset.** In produzione il modello vede oggetti ovunque.
+- **Formati dei bounding box confusi.** `x1y1x2y2`, `xywh`, centro normalizzato: prima del training disegna sempre le annotazioni sulle immagini.
+- **Oggetti non annotati.** Il modello viene penalizzato quando li trova e impara a ignorarli.
+- **Nessuna immagine vuota nel dataset.** In produzione il modello vedrà oggetti dappertutto.
 
-## Esercizio: Riquadri senza confusione
+## Esercizio: Bounding box senza errori di formato
 
-Metà degli errori nella detection sono scambi di formato. Scrivi conversioni sicure, una NMS che non cancelli mai un cane perché sta davanti a una persona, e la GIoU, che dà un segnale utile anche quando due riquadri non si toccano.
+Metà dei bug nell'object detection nasce da un formato scambiato per un altro. Scrivi delle conversioni sicure, una NMS che non elimini mai un cane solo perché sta davanti a una persona e la GIoU, che dà un segnale utile anche quando due box non si toccano.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 14
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Annota 150 immagini di un oggetto a tua scelta e addestra un rilevatore pre-addestrato. **È fatto quando** funziona su un video girato in un luogo assente dal dataset e hai classificato 20 errori per causa.
+Annota 150 immagini di un oggetto a tua scelta e fai il fine-tuning di un detector pre-addestrato. **Hai finito quando** funziona su un video girato in un posto che non compare nel dataset e hai classificato 20 errori in base alla causa.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
 **1. A cosa serve la non-maximum suppression?**
 
 - **A.** A migliorare i colori
-- **B.** A eliminare rilevamenti duplicati dello stesso oggetto
-- **C.** A ingrandire i riquadri
+- **B.** A eliminare le detection duplicate dello stesso oggetto
+- **C.** A ingrandire i bounding box
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Celle vicine rilevano lo stesso oggetto: si tiene la più sicura.
+**B.** Celle vicine rilevano lo stesso oggetto: si tiene la detection più sicura.
 
 </details>
 
-**2. Folla di persone che si coprono a vicenda. Con NMS rischi di…**
+**2. In una folla le persone si coprono a vicenda. Con la NMS rischi di…**
 
-- **A.** cancellare persone vere
+- **A.** eliminare persone vere
 - **B.** vedere i colori invertiti
-- **C.** nulla di particolare
+- **C.** niente di particolare
 
 <details>
 <summary>Risposta</summary>
 
-**A.** Due persone sovrapposte sembrano un duplicato. Aiutano soglie più alte o modelli senza NMS.
+**A.** Due persone sovrapposte sembrano un duplicato. Aiutano una soglia più alta o i modelli senza NMS.
 
 </details>
 
@@ -167,4 +167,4 @@ Annota 150 immagini di un oggetto a tua scelta e addestra un rilevatore pre-adde
 
 ---
 
-[← 13. Costruire un dataset di immagini](../13-vision-data/README.it.md) &nbsp;·&nbsp; [15. mAP senza misteri →](../15-detection-metrics/README.it.md)
+[← 13. Costruire un dataset di immagini](../13-vision-data/README.it.md) &nbsp;·&nbsp; [15. Capire la mAP →](../15-detection-metrics/README.it.md)

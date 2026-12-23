@@ -1,26 +1,26 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Sul campo](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Computer vision in produzione](../README.it.md)
 
-# Dalla GPU al dispositivo: ONNX ed edge
+# Dalla GPU ai dispositivi edge con ONNX
 
-Esportare, verificare l'equivalenza e misurare la latenza che conta.
+Esportare il modello, verificare che dia gli stessi risultati e misurare la latenza che conta.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 65 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/06-in-the-field/25-onnx-edge/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/onnx-edge)
 
-## Perché ti serve
+## A cosa serve
 
-Molta visione non vive nel cloud: sta in una telecamera, su un drone, in un telefono senza rete. Lì non c'è PyTorch, la memoria è poca e i millisecondi sono contati. Portarci un modello è un lavoro a sé, con i suoi modi di fallire.
+Gran parte della computer vision non gira in cloud: sta in una telecamera, su un drone, in un telefono senza rete. Lì PyTorch non c'è, la memoria è poca e i millisecondi sono contati. Portarci un modello è un lavoro a parte, con problemi tutti suoi.
 
 ## Come funziona
 
-**ONNX** è un formato comune: descrive il modello come grafo di operazioni, indipendente dal framework. Da lì si passa al motore adatto all'hardware: ONNX Runtime per le CPU, TensorRT per NVIDIA, OpenVINO per Intel, Core ML per Apple, LiteRT per Android e microcontrollori.
+**ONNX** è un formato comune che descrive il modello come un grafo di operazioni, indipendente dal framework. Da lì si passa al runtime adatto all'hardware: ONNX Runtime per le CPU, TensorRT per NVIDIA, OpenVINO per Intel, Core ML per Apple, LiteRT per Android e microcontrollori.
 
-Le tappe: **esporta** → **confronta** le uscite → **ottimizza** (fusione di operazioni, mezza precisione, int8) → **confronta di nuovo** sulla metrica del compito → **misura** sul dispositivo vero.
+Le fasi sono queste: **esporti** → **confronti** gli output → **ottimizzi** (fusione delle operazioni, half precision, int8) → **confronti di nuovo** sulla metrica del task → **misuri** sul dispositivo vero.
 
-Nella misura contano tre dettagli: scaldare il modello prima di cronometrare, guardare i percentili e non la media, includere **tutto** il percorso dal sensore al risultato.
+Quando misuri fai attenzione a tre cose: esegui un warm-up prima di cronometrare, guarda i percentili e non la media, includi **tutto** il percorso dal sensore al risultato.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Esportazione con batch variabile, prova di equivalenza, quantizzazione int8 con calibrazione e misura dei percentili.
+Esportiamo il modello con batch variabile, verifichiamo che i risultati coincidano, lo quantizziamo in int8 con la calibrazione e misuriamo i percentili.
 
 ```python
 import os, time
@@ -73,9 +73,9 @@ for name, s in {"model.onnx": fp32, "int8.onnx": int8}.items():
 print(f"same top class on {agree:.0%} of random inputs")
 ```
 
-Qui la rete non è addestrata e gli ingressi sono rumore, quindi l'accordo sulla classe è solo indicativo. Su un modello vero confronta la metrica del compito su immagini reali.
+Qui la rete non è addestrata e gli input sono rumore, quindi l'accordo sulla classe è solo indicativo. Con un modello vero confronta la metrica del task su immagini reali.
 
-Eseguilo: `python learn.py run 25`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 25`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 batch 1: largest difference from PyTorch 3.7e-09
@@ -87,55 +87,55 @@ same top class on 100% of random inputs
 
 ## In produzione
 
-Decidi l'hardware **prima** di scegliere l'architettura: alcune operazioni non sono accelerate su certi chip e tornano sulla CPU, vanificando tutto. Prova sul dispositivo per almeno mezz'ora: quando si scalda rallenta. Prevedi aggiornamenti remoti firmati, con ritorno alla versione precedente, e un modo per raccogliere (con consenso) le immagini difficili.
+Scegli l'hardware **prima** dell'architettura: su certi chip alcune operazioni non sono accelerate e tornano sulla CPU, e il vantaggio svanisce. Prova sul dispositivo per almeno mezz'ora, perché quando si scalda rallenta. Prevedi aggiornamenti da remoto firmati, con possibilità di rollback, e un modo per raccogliere, con il consenso, le immagini difficili.
 
-## Dove si rompe
+## Errori tipici
 
-- **Rami Python nel modello.** Un `if` che dipende dai dati può essere congelato sul valore visto durante l'esportazione.
-- **Preprocessing riscritto in C++** con un ridimensionamento diverso. È la causa più comune di "sul dispositivo va peggio".
-- **Misurare sul portatile.** La classifica tra due modelli può invertirsi sul chip di destinazione.
+- **`if` nel codice del modello.** Se una condizione dipende dai dati, l'export può congelarla sul valore visto in quel momento.
+- **Preprocessing riscritto in C++** con un resize diverso. È la causa più frequente di "sul dispositivo va peggio".
+- **Misurare sul portatile.** Sul chip di destinazione la classifica tra due modelli può ribaltarsi.
 
-## Esercizio: Esportare con una rete di sicurezza
+## Esercizio: Un export con le verifiche incluse
 
-Un'esportazione riuscita non è un'esportazione che funziona. Scrivi la funzione da eseguire prima di ogni rilascio: esporta, ricarica, confronta su dimensioni di batch mai viste durante l'esportazione. Poi trova la fase più lenta dell'intera pipeline.
+Il fatto che l'export vada a buon fine non garantisce che il modello funzioni. Scrivi la funzione da lanciare prima di ogni release: esporta, ricarica e confronta i risultati anche con dimensioni del batch mai viste durante l'export. Poi trova la fase più lenta di tutta la pipeline.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 25
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Porta un rilevatore su un dispositivo reale: Raspberry Pi, telefono o browser. **È fatto quando** hai una tabella dei tempi per ogni fase, dal fotogramma al risultato, e hai dimezzato la fase più lenta.
+Porta un detector su un dispositivo reale: Raspberry Pi, telefono o browser. **Hai finito quando** hai una tabella con i tempi di ogni fase, dal frame al risultato, e hai dimezzato la più lenta.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Dopo l'esportazione, cosa verifichi per primo?**
+**1. Dopo l'export, che cosa verifichi per prima cosa?**
 
 - **A.** La dimensione del file
-- **B.** Che le uscite coincidano con l'originale su immagini reali
+- **B.** Che gli output coincidano con quelli dell'originale su immagini reali
 - **C.** Il nome dei layer
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Un'esportazione può riuscire e calcolare qualcosa di leggermente diverso.
+**B.** Un export può andare a buon fine e calcolare qualcosa di leggermente diverso.
 
 </details>
 
-**2. Il modello gira in 8 ms ma l'app fa 12 fotogrammi al secondo. Dove guardi?**
+**2. Il modello gira in 8 ms, ma l'app va a 12 fps. Dove guardi?**
 
 - **A.** Decodifica, preprocessing, NMS e copie di memoria
 - **B.** Aggiungi una GPU
-- **C.** Riaddestri
+- **C.** Rifai il training
 
 <details>
 <summary>Risposta</summary>
 
-**A.** A 12 fps ogni fotogramma costa 83 ms: il modello è solo un decimo.
+**A.** A 12 fps ogni frame richiede 83 ms: il modello è solo un decimo.
 
 </details>
 

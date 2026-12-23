@@ -1,28 +1,28 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Sul campo](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Computer vision in produzione](../README.it.md)
 
-# Drift: accorgersi che il mondo è cambiato
+# Drift: quando i dati cambiano
 
-Sorvegliare ingressi, uscite e prestazioni prima che se ne accorgano gli utenti.
+Tenere sotto controllo input, output e prestazioni prima che se ne accorgano gli utenti.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 60 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/06-in-the-field/27-drift-monitoring/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/drift-monitoring)
 
-## Perché ti serve
+## A cosa serve
 
-Il software normale resta com'è finché non lo modifichi. Un modello peggiora da solo, perché ha imparato un mondo che nel frattempo cambia: prezzi, abitudini, una telecamera pulita male, un fornitore che cambia formato. Il problema è che le etichette vere arrivano settimane dopo, o mai.
+Il software normale resta com'è finché non lo modifichi. Un modello invece peggiora da solo, perché ha imparato da un mondo che nel frattempo cambia: i prezzi, le abitudini, una telecamera sporca, un fornitore che modifica il formato dei file. E le etichette vere arrivano dopo settimane, o non arrivano mai.
 
 ## Come funziona
 
-Distingui tre fenomeni:
+Bisogna distinguere tre fenomeni:
 
-- **Cambiano gli ingressi** (*data drift*): clienti più giovani, foto più scure. Il modello può reggere.
-- **Cambia la prevalenza**: più frodi del solito. Va rivista la soglia o la calibrazione.
-- **Cambia la relazione** (*concept drift*): lo stesso comportamento ora significa altro. Bisogna riaddestrare.
+- **Cambiano gli input** (*data drift*): clienti più giovani, foto più scure. Il modello può reggere lo stesso.
+- **Cambia la percentuale di positivi**: ci sono più frodi del solito. Vanno riviste la soglia o la calibrazione.
+- **Cambia la relazione tra input e target** (*concept drift*): lo stesso comportamento ora ha un significato diverso. Bisogna rifare il training.
 
-Senza etichette si sorvegliano ingressi e distribuzione delle previsioni. Una misura comune è il **PSI**: divide i valori in fasce e confronta le proporzioni. Regola pratica: sotto 0,1 stabile, sopra 0,25 da indagare. Per immagini e testi si fa lo stesso sugli embedding, o si addestra un classificatore a distinguere vecchi e nuovi dati: se ci riesce, sono diversi.
+Finché non hai le etichette, puoi monitorare gli input e la distribuzione delle predizioni. Una misura molto usata è il **PSI**, che divide i valori in fasce e confronta le proporzioni. Come regola pratica, sotto 0,1 è tutto stabile e sopra 0,25 c'è da indagare. Con immagini e testi si fa lo stesso sugli embedding, oppure si addestra un classificatore a distinguere i dati vecchi da quelli nuovi: se ci riesce, sono diversi.
 
-## Costruiscilo
+## Scriviamo il codice
 
-PSI e classificatore di dominio, su tre scenari. Il terzo è insidioso: ogni feature da sola sembra identica.
+Calcoliamo il PSI e addestriamo un domain classifier su tre scenari. Il terzo è insidioso, perché ogni feature, presa da sola, sembra identica.
 
 ```python
 import numpy as np
@@ -57,7 +57,7 @@ for name, new in scenarios.items():
     print(f"{name:18s} PSI {vals[0]:.2f} {vals[1]:.2f}   domain classifier AUC {domain_auc(ref, new):.2f}")
 ```
 
-Eseguilo: `python learn.py run 27`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 27`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 same world         PSI 0.01 0.01   domain classifier AUC 0.49
@@ -67,46 +67,46 @@ relation broken    PSI 0.00 0.00   domain classifier AUC 0.94
 
 ## In produzione
 
-Ordina i controlli per costo: prima la qualità dei dati (mancanti, unità di misura, volumi), che spiega la maggior parte dei falsi allarmi; poi le previsioni; poi gli ingressi, dando priorità alle feature più importanti. Etichetta ogni settimana un piccolo campione casuale: è l'unica misura vera. Riaddestrare in automatico va bene solo se c'è una valutazione che può dire di no.
+Ordina i controlli in base al costo. Prima la qualità dei dati (valori mancanti, unità di misura, volumi), che spiega la maggior parte dei falsi allarmi, poi le predizioni e infine gli input, partendo dalle feature più importanti. Ogni settimana etichetta un piccolo campione casuale: è l'unica misura vera. Il retraining automatico va bene solo se c'è una valutazione che può bocciarlo.
 
-## Dove si rompe
+## Errori tipici
 
-- **Allarmi per ogni feature.** Con 200 colonne qualcosa si muove sempre. Raggruppa e pesa per importanza.
-- **Riferimento sbagliato.** Confrontare dicembre con luglio segnala il Natale. Confronta anche con lo stesso periodo dell'anno prima.
-- **Riaddestrare su dati contaminati** dalle decisioni del modello precedente.
+- **Un alert per ogni feature.** Con 200 colonne qualcosa si muove sempre. Raggruppa e dai più peso alle feature importanti.
+- **Riferimento sbagliato.** Se confronti dicembre con luglio, scopri che è Natale. Confronta anche con lo stesso periodo dell'anno prima.
+- **Retraining su dati condizionati** dalle decisioni del modello precedente.
 
-## Esercizio: Allarmi che nessuno silenzia
+## Esercizio: Alert che il team non ignora
 
-Con 200 feature e un test al 5%, dieci allarmi suonano ogni giorno per niente. Scrivi la statistica, correggi per il numero di feature, e suona solo quando il drift è grande **e** dura.
+Con 200 feature e un test al 5%, ogni giorno partono circa dieci alert per niente. Calcola la statistica, correggila in base al numero di feature e fai partire l'alert solo quando il drift è grande **e** dura nel tempo.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 27
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Prendi un dataset con date e simula sei mesi di produzione con un modello addestrato solo sul primo periodo. **È fatto quando** il tuo sistema segnala il problema prima che la metrica reale scenda di oltre il 5% e conti quanti falsi allarmi ha prodotto.
+Prendi un dataset con le date e simula sei mesi di produzione con un modello addestrato solo sul primo periodo. **Hai finito quando** il tuo sistema segnala il problema prima che la metrica reale scenda di oltre il 5% e sai quanti falsi allarmi ha generato.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. La distribuzione degli ingressi è cambiata. Il modello è peggiorato?**
+**1. La distribuzione degli input è cambiata. Il modello è peggiorato?**
 
-- **A.** Sì, sicuramente
+- **A.** Sì, di sicuro
 - **B.** No, mai
-- **C.** Forse: va verificato con etichette
+- **C.** Forse: va verificato con le etichette
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Il cambiamento può riguardare una feature poco usata o una zona in cui il modello è bravo.
+**C.** Il cambiamento può riguardare una feature poco usata o dei casi su cui il modello va bene.
 
 </details>
 
-**2. Con 10 milioni di righe quasi ogni test statistico segnala drift. Cosa usi?**
+**2. Con 10 milioni di righe quasi ogni test statistico segnala un drift. Che cosa usi?**
 
 - **A.** Una misura di quanto è grande il cambiamento
 - **B.** Un p-value più piccolo
@@ -115,7 +115,7 @@ Prendi un dataset con date e simula sei mesi di produzione con un modello addest
 <details>
 <summary>Risposta</summary>
 
-**A.** Con molti dati è significativa anche una differenza irrilevante.
+**A.** Con tanti dati diventa significativa anche una differenza che non conta nulla.
 
 </details>
 

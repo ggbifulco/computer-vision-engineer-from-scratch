@@ -1,29 +1,29 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [La visione moderna](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Transformer e modelli multimodali](../README.it.md)
 
-# CLIP e la visione a vocabolario aperto
+# CLIP e i modelli open-vocabulary
 
-Immagini e testo nello stesso spazio: classificare senza esempi.
+Immagini e testo nello stesso spazio: come classificare senza esempi.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 70 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/05-modern-vision/20-clip-open-vocabulary/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/clip-open-vocabulary)
 
-## Perché ti serve
+## A cosa serve
 
-Un classificatore tradizionale conosce solo le classi scelte prima dell'addestramento. Aggiungerne una significa raccogliere dati e ricominciare. Con i modelli a vocabolario aperto la classe è una frase: "un casco giallo su uno scaffale" funziona dal primo minuto.
+Un classificatore tradizionale conosce solo le classi scelte prima del training, e per aggiungerne una bisogna raccogliere dati e ricominciare. Con i modelli open-vocabulary la classe è una frase: "un casco giallo su uno scaffale" funziona da subito.
 
 ## Come funziona
 
-CLIP ha due encoder, uno per le immagini e uno per il testo, addestrati insieme su centinaia di milioni di coppie. In un batch di *N* coppie si calcola la matrice *N × N* delle similarità: la **diagonale** deve essere alta, tutto il resto basso. È apprendimento **contrastivo**: ogni immagine ha per esempi negativi le didascalie delle altre.
+CLIP ha due encoder, uno per le immagini e uno per il testo, addestrati insieme su centinaia di milioni di coppie. In un batch di *N* coppie si calcola la matrice *N × N* delle similarità: i valori sulla **diagonale** devono essere alti, tutti gli altri bassi. È un training **contrastivo**, in cui ogni immagine ha come esempi negativi le didascalie delle altre.
 
-Il risultato è uno spazio comune, che abilita molto più della classificazione:
-- **ricerca** di immagini a parole;
-- **filtro** e pulizia di dataset;
-- **rilevatori aperti** (Grounding DINO, OWL) e **segmentatori** guidati da testo.
+Si ottiene uno spazio condiviso che serve a molto più della classificazione:
+- **ricerca** di immagini a partire da un testo;
+- **pulizia e filtraggio** dei dataset;
+- **detector open-vocabulary** (Grounding DINO, OWL) e **segmentazione** guidata dal testo.
 
-Una **temperatura** appresa regola quanto il confronto è severo.
+Una **temperatura**, imparata durante il training, regola quanto il confronto è severo.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Un CLIP in miniatura su forme colorate. La prova decisiva: riconosce una combinazione **mai vista** in addestramento?
+Scriviamo un CLIP in miniatura che lavora su forme colorate. La prova decisiva è se riconosce una combinazione **mai vista** nel training.
 
 ```python
 import torch
@@ -75,7 +75,7 @@ with torch.inference_mode():
     print(f"never seen {HELD_OUT}: {accuracy([HELD_OUT]):.0%}   (chance {1 / len(pairs):.0%})")
 ```
 
-Eseguilo: `python learn.py run 20`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 20`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 seen combinations: 77%
@@ -84,33 +84,33 @@ never seen ('yellow', 'cross'): 97%   (chance 8%)
 
 ## In produzione
 
-Parti da SigLIP 2 o OpenCLIP. La formulazione conta: prova più frasi per classe ("una foto di…", "un primo piano di…") e fai la media dei vettori. Se hai etichette, un classificatore lineare sulle feature di CLIP batte quasi sempre il confronto con il testo. Un flusso molto efficace: modello aperto per pre-annotare, revisione umana, poi un modello piccolo e veloce addestrato su quei dati.
+Parti da SigLIP 2 o OpenCLIP. La formulazione del testo conta: prova più frasi per ogni classe ("una foto di…", "un primo piano di…") e fai la media dei vettori. Se hai delle etichette, un classificatore lineare sulle feature di CLIP va quasi sempre meglio del confronto con il testo. Un workflow molto efficace è questo: un modello open-vocabulary per pre-annotare, una revisione umana e poi un modello piccolo e veloce addestrato su quei dati.
 
-## Dove si rompe
+## Errori tipici
 
-- **Trattare la similarità come probabilità.** Tra le classi che gli dai ne sceglie sempre una: aggiungi un'opzione "nessuna di queste" e una soglia calibrata.
-- **Testo dentro l'immagine.** Una mela con un cartellino "iPod" può diventare un iPod.
-- **Pregiudizi del web.** Verifica i risultati per gruppo prima di usarlo su persone, o evita del tutto quell'uso.
+- **Scambiare la similarità per una probabilità.** Il modello sceglie sempre una delle classi che gli dai: aggiungi l'opzione "nessuna di queste" e una soglia calibrata.
+- **Testo dentro l'immagine.** Una mela con un'etichetta "iPod" può diventare un iPod.
+- **Bias del web.** Prima di usarlo su persone verifica i risultati per gruppo, oppure evita del tutto quell'uso.
 
-## Esercizio: Zero-shot che sa dire "nessuna di queste"
+## Esercizio: Un classificatore zero-shot che sa dire "nessuna di queste"
 
-Un classificatore zero-shot sceglie sempre una delle tue classi, anche davanti a tutt'altro. Fai la media di più prompt per classe, aggiungi una soglia di rifiuto, e misura come si deve la ricerca da testo a immagine.
+Un classificatore zero-shot sceglie sempre una delle tue classi, anche quando l'immagine non c'entra niente. Fai la media di più prompt per ogni classe, aggiungi una soglia di rifiuto e misura correttamente la ricerca da testo a immagine.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 20
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Costruisci un motore di ricerca a parole sulle tue foto. **È fatto quando** su 20 ricerche scritte prima di vedere i risultati la foto giusta è tra le prime cinque in almeno 15, e hai annotato i tipi di richiesta che falliscono.
+Costruisci un motore di ricerca testuale per le tue foto. **Hai finito quando**, su 20 ricerche scritte prima di vedere i risultati, la foto giusta è tra le prime cinque almeno 15 volte e hai annotato che tipo di richieste fallisce.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Come classifica CLIP senza addestramento sulle tue classi?**
+**1. Come fa CLIP a classificare senza un training sulle tue classi?**
 
 - **A.** Confronta l'immagine con i testi che descrivono le classi
 - **B.** Usa le classi di ImageNet
@@ -119,11 +119,11 @@ Costruisci un motore di ricerca a parole sulle tue foto. **È fatto quando** su 
 <details>
 <summary>Risposta</summary>
 
-**A.** Il testo più vicino nello spazio comune vince: le classi sono parole.
+**A.** Vince il testo più vicino nello spazio condiviso: le classi sono semplici parole.
 
 </details>
 
-**2. In quale compito CLIP è notoriamente debole?**
+**2. In che cosa CLIP è notoriamente debole?**
 
 - **A.** Distinguere cani e gatti
 - **B.** Contare oggetti e capire relazioni spaziali
@@ -132,7 +132,7 @@ Costruisci un motore di ricerca a parole sulle tue foto. **È fatto quando** su 
 <details>
 <summary>Risposta</summary>
 
-**B.** Le didascalie del web raramente lo richiedono: basta riconoscere gli elementi.
+**B.** Le didascalie del web lo richiedono raramente: basta riconoscere gli elementi.
 
 </details>
 
@@ -144,4 +144,4 @@ Costruisci un motore di ricerca a parole sulle tue foto. **È fatto quando** su 
 
 ---
 
-[← 19. Vision Transformer](../19-vision-transformer/README.it.md) &nbsp;·&nbsp; [21. Imparare dalle immagini senza etichette →](../21-self-supervised-vision/README.it.md)
+[← 19. Vision Transformer](../19-vision-transformer/README.it.md) &nbsp;·&nbsp; [21. Self-supervised learning per le immagini →](../21-self-supervised-vision/README.it.md)

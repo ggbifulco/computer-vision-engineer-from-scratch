@@ -1,29 +1,29 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Vedere come una macchina](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Le basi delle immagini](../README.it.md)
 
-# Cos'è un'immagine per una macchina
+# Come una macchina vede un'immagine
 
-Pixel, canali, spazi colore e ridimensionamento: gli errori che nessuno vede.
+Pixel, canali, spazi colore e resize: gli errori di cui nessuno si accorge.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 60 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/01-seeing-like-a-machine/02-image-fundamentals/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/image-fundamentals)
 
-## Perché ti serve
+## A cosa serve
 
-Una rete non vede un gatto: vede una griglia di numeri. Se quei numeri arrivano in un ordine, una scala o una risoluzione diversa da quella dell'addestramento, il modello peggiora in silenzio. Gran parte dei problemi "misteriosi" in produzione nasce nelle tre righe che caricano l'immagine.
+Una rete non vede un gatto, vede una griglia di numeri. Se quei numeri arrivano in un ordine, su una scala o a una risoluzione diversi da quelli del training, il modello peggiora senza dirti niente. Gran parte dei problemi "misteriosi" in produzione nasce nelle tre righe che caricano l'immagine.
 
 ## Come funziona
 
-Un'immagine a colori è un array `(altezza, larghezza, 3)` di interi da 0 a 255. Attenzione a quattro cose:
+Un'immagine a colori è un array `(altezza, larghezza, 3)` di interi da 0 a 255. Fai attenzione a quattro cose:
 
 - **Ordine degli assi**: PyTorch vuole `(canali, altezza, larghezza)`, le librerie di immagini usano `(altezza, larghezza, canali)`.
 - **Ordine dei colori**: RGB quasi ovunque, BGR in OpenCV.
-- **Gamma**: i valori salvati non sono proporzionali alla luce. Per medie e sfocature fisicamente corrette si passa prima allo spazio lineare.
-- **Coordinate**: `x` è la colonna, `y` la riga, quindi si indicizza `img[y, x]`.
+- **Gamma**: i valori salvati non sono proporzionali alla luce. Per calcolare medie e blur fisicamente corretti bisogna prima passare allo spazio lineare.
+- **Coordinate**: `x` è la colonna e `y` è la riga, quindi si scrive `img[y, x]`.
 
-Gli spazi colore separano informazioni diverse: HSV isola la tinta, utile per selezionare oggetti colorati, LAB isola la luminosità, utile per correggere l'illuminazione.
+Gli spazi colore separano informazioni diverse: HSV isola la tinta ed è utile per selezionare oggetti colorati, LAB isola la luminosità ed è utile per correggere l'illuminazione.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Ridimensionamento ingenuo e corretto su un motivo fine, poi la preparazione completa di un ingresso per una rete.
+Facciamo un resize prima nel modo ingenuo e poi in quello corretto su un pattern fine, poi prepariamo da capo a fondo l'input di una rete.
 
 ```python
 import numpy as np
@@ -69,7 +69,7 @@ qx, qy = px * s + left, py * s + top
 print("point maps to", (qx, qy), "and back to", ((qx - left) / s, (qy - top) / s))
 ```
 
-Eseguilo: `python learn.py run 2`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 2`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 true mean 0.50 | subsample: 1.0 | area: 0.5
@@ -80,55 +80,55 @@ point maps to (112.0, 112.0) and back to (320.0, 240.00000000000003)
 
 ## In produzione
 
-Scrivi **una sola** funzione di preprocessing e usala in addestramento, valutazione e servizio. Quando il servizio è in un altro linguaggio, salva dieci immagini con il tensore atteso e confrontale in un test automatico. Leggi l'orientamento EXIF: le foto dei telefoni sono spesso ruotate nei metadati e non nei pixel. Usa le funzioni con antialias (`antialias=True` in torchvision, `INTER_AREA` in OpenCV) per rimpicciolire.
+Scrivi **una sola** funzione di preprocessing e usala in training, valutazione e serving. Se il servizio è scritto in un altro linguaggio, salva dieci immagini con il tensore atteso e confrontale in un test automatico. Leggi l'orientamento EXIF, perché le foto dei telefoni spesso sono ruotate nei metadati e non nei pixel. Per rimpicciolire usa le funzioni con antialiasing (`antialias=True` in torchvision, `INTER_AREA` in OpenCV).
 
-## Dove si rompe
+## Errori tipici
 
-- **Stirare le immagini.** Passare da 1920×1080 a 640×640 senza bordi deforma ogni oggetto.
+- **Immagini deformate.** Se passi da 1920×1080 a 640×640 senza aggiungere bordi, deformi tutti gli oggetti.
 - **Normalizzare due volte**, una nel dataset e una nel modello.
-- **Annotazioni non aggiornate.** Ridimensioni l'immagine e lasci i riquadri nelle vecchie coordinate.
+- **Annotazioni non aggiornate.** Hai ridimensionato l'immagine, ma i bounding box sono rimasti nelle vecchie coordinate.
 
-## Esercizio: Ridimensionare e tornare indietro, al pixel
+## Esercizio: Resize e ritorno, preciso al pixel
 
-Due librerie possono ridimensionare la stessa immagine e differire di mezzo pixel: abbastanza per perdere accuratezza dopo il rilascio. Scrivi un ridimensionamento bilineare con la convenzione del centro del pixel, e il letterbox inverso che riporta i riquadri nel fotogramma originale.
+Due librerie possono fare il resize della stessa immagine con mezzo pixel di differenza: quanto basta per perdere accuracy in produzione. Scrivi un resize bilineare che usi il centro del pixel come riferimento, poi la funzione che inverte il letterbox e riporta i bounding box nel frame originale.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 2
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Scrivi una funzione che disegna ciò che la rete riceve davvero, riportando il tensore a immagine con i riquadri sopra. **È fatto quando** la usi su 20 esempi di un dataset pubblico e trovi almeno un'anomalia nei dati.
+Scrivi una funzione che mostri quello che la rete riceve davvero, riconvertendo il tensore in immagine e disegnandoci sopra i bounding box. **Hai finito quando** la usi su 20 esempi di un dataset pubblico e trovi almeno un'anomalia nei dati.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Il modello rende bene in Python ma male nell'app che legge con OpenCV. Primo sospetto?**
+**1. Il modello funziona bene in Python, ma male nell'app che legge le immagini con OpenCV. Qual è il primo sospetto?**
 
 - **A.** Il modello è troppo piccolo
 - **B.** I canali sono in ordine BGR invece di RGB
-- **C.** Mancano epoche
+- **C.** Servono più epoche
 
 <details>
 <summary>Risposta</summary>
 
-**B.** OpenCV carica in BGR. Rosso e blu scambiati non danno errori, solo previsioni peggiori.
+**B.** OpenCV carica le immagini in BGR. Se rosso e blu sono scambiati non ricevi errori, solo predizioni peggiori.
 
 </details>
 
-**2. Perché filtrare prima di rimpicciolire?**
+**2. Perché bisogna filtrare un'immagine prima di rimpicciolirla?**
 
 - **A.** Per risparmiare memoria
 - **B.** Per aumentare il contrasto
-- **C.** Per evitare l'aliasing: dettagli fini che diventano motivi falsi
+- **C.** Per evitare l'aliasing, cioè dettagli fini che diventano pattern inesistenti
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Prendere un pixel ogni quattro ignora ciò che sta in mezzo.
+**C.** Se prendi un pixel ogni quattro, ignori tutto quello che c'è in mezzo.
 
 </details>
 
@@ -139,4 +139,4 @@ Scrivi una funzione che disegna ciò che la rete riceve davvero, riportando il t
 
 ---
 
-[← 1. Pensare in vettori con NumPy](../01-numpy-vectors/README.it.md) &nbsp;·&nbsp; [3. Filtri, bordi e visione classica →](../03-image-filtering/README.it.md)
+[← 1. NumPy: ragionare per vettori](../01-numpy-vectors/README.it.md) &nbsp;·&nbsp; [3. Filtri, bordi e computer vision classica →](../03-image-filtering/README.it.md)

@@ -1,26 +1,26 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [La visione moderna](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Transformer e modelli multimodali](../README.it.md)
 
-# L'attenzione, un tensore alla volta
+# L'attention, un tensore alla volta
 
-Query, key, value, maschera causale e più teste: il cuore di ogni transformer.
+Query, key, value, maschera causale e multi-head: il meccanismo al centro di ogni transformer.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 100 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/05-modern-vision/18-attention/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/attention)
 
-## Perché ti serve
+## A cosa serve
 
-In "la banca ha alzato i tassi", la parola "banca" prende senso da "tassi". Un layer che elabora i token uno per uno non può saperlo. L'attenzione lascia che ogni elemento raccolga informazioni dagli altri e impari da solo quali contano. Vale per le parole, per i pezzi di un'immagine, per i fotogrammi di un video.
+Nella frase "la banca ha alzato i tassi" la parola "banca" si capisce grazie a "tassi". Un layer che elabora i token uno per uno non ha modo di accorgersene. Con l'attention ogni elemento raccoglie informazioni dagli altri e impara da solo a quali dare peso. Funziona con le parole, ma anche con i pezzi di un'immagine o con i frame di un video.
 
 ## Come funziona
 
-Ogni token produce tre vettori. La **query** è la domanda che pone, la **key** è l'etichetta con cui si presenta, il **value** è il contenuto che offre. Il confronto tra query e key dà un punteggio, la softmax trasforma i punteggi in pesi, e l'uscita è la media dei value con quei pesi.
+Da ogni token si ricavano tre vettori. La **query** descrive cosa sta cercando, la **key** descrive cosa può offrire, il **value** è il contenuto vero e proprio. Confrontando query e key si ottiene un punteggio, la softmax trasforma i punteggi in pesi e l'output è la media dei value, pesata con quei valori.
 
-- **Maschera causale.** Un modello che genera testo non può guardare i token futuri: i loro punteggi diventano meno infinito, quindi peso zero.
-- **Più teste.** Si divide il vettore in parti e ognuna fa la propria attenzione. Una può seguire la sintassi, un'altra i riferimenti.
-- **Posizione.** L'attenzione da sola ignora l'ordine. Va aggiunta un'informazione di posizione, oggi quasi sempre con rotazioni applicate a query e key (RoPE).
+- **Maschera causale.** Un modello che genera testo non può vedere i token futuri: il loro punteggio viene messo a meno infinito, quindi il peso diventa zero.
+- **Multi-head.** Il vettore viene diviso in più parti e ognuna calcola la propria attention. Una head può seguire la sintassi, un'altra i riferimenti.
+- **Posizione.** L'attention, da sola, non tiene conto dell'ordine. L'informazione sulla posizione va aggiunta, e oggi lo si fa quasi sempre ruotando query e key (RoPE).
 
-## Costruiscilo
+## Scriviamo il codice
 
-Attenzione multi-testa in NumPy, con due verifiche che valgono più di qualsiasi spiegazione: i pesi sommano a uno e cambiare il futuro non cambia il passato.
+Scriviamo la multi-head attention in NumPy e facciamo due controlli che chiariscono più di tante spiegazioni: i pesi devono sommare a uno e, se cambi un token futuro, quelli passati non devono cambiare.
 
 ```python
 import numpy as np
@@ -61,7 +61,7 @@ print("last one moved :", not np.allclose(out[5], out2[5]))
 print("head 0 weights\n", w[0].round(2))
 ```
 
-Eseguilo: `python learn.py run 18`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 18`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 past untouched : True
@@ -77,31 +77,31 @@ head 0 weights
 
 ## In produzione
 
-Nei progetti reali chiami `torch.nn.functional.scaled_dot_product_attention`, che sceglie l'implementazione più efficiente disponibile. In generazione, key e value dei token già visti si conservano in una **KV cache**: senza, ogni nuovo token ricalcolerebbe tutto. Quella cache è il principale consumatore di memoria di un server LLM e spiega perché molti modelli condividono key e value tra gruppi di teste.
+Nei progetti veri si chiama `torch.nn.functional.scaled_dot_product_attention`, che sceglie da sola l'implementazione più efficiente. In generazione, key e value dei token già visti si conservano in una **KV cache**, altrimenti a ogni nuovo token bisognerebbe ricalcolare tutto. Su un server LLM quella cache occupa buona parte della memoria, ed è il motivo per cui molti modelli condividono key e value tra gruppi di head.
 
-## Dove si rompe
+## Errori tipici
 
-- **Maschera sbagliata di una posizione.** Il modello vede la risposta, la loss crolla in modo sospetto e la generazione è spazzatura.
-- **Padding non mascherato.** I token vuoti assorbono attenzione e i risultati dipendono dalla lunghezza degli altri esempi nel batch.
-- **Leggere i pesi come spiegazioni.** Mostrano dove passa l'informazione, non perché il modello ha deciso.
+- **Maschera sfasata di una posizione.** Il modello vede la risposta, la loss crolla in modo sospetto e il testo generato non ha senso.
+- **Padding non mascherato.** I token vuoti si prendono una parte dell'attention e il risultato finisce per dipendere dalla lunghezza degli altri esempi del batch.
+- **Usare i pesi come spiegazione.** Ti dicono dove passa l'informazione, non perché il modello ha deciso in quel modo.
 
 ## Esercizio: La KV cache
 
-Generando un token alla volta, un transformer ingenuo ricalcola tutto dall'inizio. Implementa l'attenzione causale, poi una versione che riceve solo i token nuovi e riusa key e value già visti. Stessi numeri, molto meno lavoro.
+Quando genera un token alla volta, un transformer scritto in modo ingenuo ricalcola ogni volta tutto dall'inizio. Implementa la causal attention, poi una versione che riceve solo i token nuovi e riutilizza key e value già calcolati. I risultati sono identici, il lavoro è molto meno.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 18
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Aggiungi una KV cache: una funzione che elabora un token alla volta riusando key e value precedenti. **È fatto quando** l'uscita coincide, entro la precisione numerica, con quella calcolata sull'intera sequenza in un colpo solo.
+Aggiungi una KV cache, cioè una funzione che elabora un token alla volta riutilizzando key e value precedenti. **Hai finito quando** l'output coincide, a meno della precisione numerica, con quello calcolato sull'intera sequenza in una volta sola.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
 **1. Perché si divide per la radice di d?**
 
@@ -112,11 +112,11 @@ Aggiungi una KV cache: una funzione che elabora un token alla volta riusando key
 <details>
 <summary>Risposta</summary>
 
-**A.** Con una softmax saturata i gradienti sono quasi nulli e l'addestramento si blocca.
+**A.** Quando la softmax è satura i gradienti sono quasi nulli e il training si blocca.
 
 </details>
 
-**2. Raddoppi la lunghezza della sequenza. Il costo della matrice di attenzione…**
+**2. Se raddoppi la lunghezza della sequenza, il costo della matrice di attention…**
 
 - **A.** raddoppia
 - **B.** resta uguale
@@ -125,7 +125,7 @@ Aggiungi una KV cache: una funzione che elabora un token alla volta riusando key
 <details>
 <summary>Risposta</summary>
 
-**C.** Ogni token guarda ogni altro token: n × n.
+**C.** Ogni token guarda tutti gli altri, quindi il costo è n × n.
 
 </details>
 
@@ -136,4 +136,4 @@ Aggiungi una KV cache: una funzione che elabora un token alla volta riusando key
 
 ---
 
-[← 17. Tracking: la stessa auto, fotogramma dopo fotogramma](../../04-locating-and-following/17-tracking/README.it.md) &nbsp;·&nbsp; [19. Vision Transformer →](../19-vision-transformer/README.it.md)
+[← 17. Tracking: seguire gli oggetti nel video](../../04-locating-and-following/17-tracking/README.it.md) &nbsp;·&nbsp; [19. Vision Transformer →](../19-vision-transformer/README.it.md)

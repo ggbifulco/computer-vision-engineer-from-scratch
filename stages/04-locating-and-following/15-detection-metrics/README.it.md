@@ -1,29 +1,29 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Localizzare e seguire](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Detection, segmentazione e tracking](../README.it.md)
 
-# mAP senza misteri
+# Capire la mAP
 
-Come si valuta un rilevatore e perché due mAP uguali possono valere diversamente.
+Come si valuta un detector, e perché due mAP uguali possono avere un valore diverso.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 55 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/04-locating-and-following/15-detection-metrics/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/detection-metrics)
 
-## Perché ti serve
+## A cosa serve
 
-"mAP 52,3" non dice al cliente se il sistema troverà i pedoni di notte. Eppure è il numero con cui si confrontano tutti i rilevatori. Capire come nasce serve a due cose: non farsi ingannare e sapere cosa chiedere al suo posto.
+"mAP 52,3" non dice al cliente se il sistema riconoscerà i pedoni di notte. Eppure è il numero con cui si confrontano tutti i detector. Se capisci come si calcola non ti fai ingannare e, soprattutto, sai che cosa chiedere al suo posto.
 
 ## Come funziona
 
-Il calcolo, per una classe e una soglia di IoU:
+Il calcolo, per una classe e una soglia di IoU, funziona così:
 
-1. Ordina tutti i rilevamenti del dataset per confidenza decrescente.
-2. Scorri la lista. Se il riquadro supera la soglia di IoU con un oggetto **non ancora abbinato** è un vero positivo, altrimenti un falso positivo.
+1. Ordina tutte le detection del dataset per confidenza decrescente.
+2. Scorri la lista. Se il box supera la soglia di IoU con un oggetto **non ancora abbinato** è un vero positivo, altrimenti è un falso positivo.
 3. Dopo ogni elemento calcola precision e recall: ottieni una curva.
 4. L'area sotto la curva è l'**AP**.
 
-La media sulle classi è la **mAP**. La versione COCO media anche su dieci soglie di IoU, da 0,50 a 0,95. Nota che la confidenza conta solo per **ordinare**: la mAP non dice nulla sulla soglia che userai in produzione.
+La media su tutte le classi è la **mAP**. La versione COCO fa anche la media su dieci soglie di IoU, da 0,50 a 0,95. Nota che la confidenza serve solo per **ordinare**: la mAP non dice niente sulla soglia che userai in produzione.
 
-## Costruiscilo
+## Scriviamo il codice
 
-AP da zero e due rilevatori con difetti opposti: uno perde oggetti, l'altro li trova con riquadri approssimativi.
+Calcoliamo l'AP da zero e confrontiamo due detector con difetti opposti: uno perde oggetti, l'altro li trova ma con box approssimativi.
 
 ```python
 import numpy as np
@@ -68,9 +68,9 @@ once = [(0, .9 - .1 * k, b) for k, b in enumerate(g)]; twice = once + [(0, s - .
 print("no duplicates", average_precision(once, {0: g}, .5), " with duplicates", round(average_precision(twice, {0: g}, .5), 2))
 ```
 
-Quale dei due sceglieresti? Per contare persone il secondo, per guidare un braccio robotico il primo. La classifica AP50-95 dà una sola risposta.
+Quale dei due sceglieresti? Per contare persone il secondo, per guidare un braccio robotico il primo. Una classifica basata sulla AP50-95 ti dà invece una risposta sola.
 
-Eseguilo: `python learn.py run 15`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 15`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 misses 30%, tight: AP50 0.74  AP75 0.74  AP50-95 0.69
@@ -80,31 +80,31 @@ no duplicates 1.0  with duplicates 0.68
 
 ## In produzione
 
-Usa `pycocotools` o `torchmetrics` per numeri confrontabili con altri. Accanto alla mAP riporta sempre: recall alla soglia che userai davvero, falsi allarmi **per ora di video** (la misura che il cliente capisce), risultati per dimensione dell'oggetto e per condizione. Poi scomponi gli errori: classe sbagliata, riquadro impreciso, duplicato, sfondo, oggetto perso. Ognuno ha una cura diversa.
+Per avere numeri confrontabili con quelli degli altri usa `pycocotools` o `torchmetrics`. Oltre alla mAP riporta sempre la recall alla soglia che userai davvero, i falsi allarmi **per ora di video** (la misura che il cliente capisce) e i risultati per dimensione dell'oggetto e per condizione. Poi scomponi gli errori: classe sbagliata, box impreciso, duplicato, sfondo, oggetto perso. Ognuno si risolve in modo diverso.
 
-## Dove si rompe
+## Errori tipici
 
-- **Filtrare per confidenza prima di calcolare la mAP.** Tagli la coda della curva e il numero scende. Per la valutazione usa una soglia bassissima.
-- **mAP media su classi sbilanciate.** Una classe con cinque esempi pesa quanto quella con cinquemila.
-- **Fotogrammi vicini in training e test.** Dividi per video, non per fotogramma.
+- **Filtrare per confidenza prima di calcolare la mAP.** Tagli la parte finale della curva e il numero scende. Per la valutazione usa una soglia bassissima.
+- **mAP media con classi sbilanciate.** Una classe con cinque esempi pesa quanto una che ne ha cinquemila.
+- **Frame vicini in training e test.** Dividi per video, non per frame.
 
-## Esercizio: Dare un nome a ogni errore
+## Esercizio: Classificare gli errori di un detector
 
-Due rilevatori con la stessa mAP possono sbagliare in modi opposti. Classifica ogni previsione come corretta, duplicata, classe sbagliata, riquadro impreciso o sfondo, e conta ciò che è stato perso: ora sai cosa correggere.
+Due detector con la stessa mAP possono sbagliare in modi opposti. Classifica ogni predizione come corretta, duplicata, con la classe sbagliata, con un box impreciso o sullo sfondo, e conta gli oggetti persi. A quel punto saprai che cosa correggere.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 15
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Prendi un rilevatore pubblico e un piccolo dataset, calcola la mAP con il tuo codice e con `pycocotools`. **È fatto quando** i due numeri differiscono meno di un punto e sai spiegare il resto.
+Prendi un detector pubblico e un piccolo dataset, e calcola la mAP sia con il tuo codice sia con `pycocotools`. **Hai finito quando** i due numeri differiscono di meno di un punto e sai spiegare la differenza che resta.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
 **1. Lo stesso oggetto viene rilevato due volte con IoU 0,8. Come si conta?**
 
@@ -119,16 +119,16 @@ Prendi un rilevatore pubblico e un piccolo dataset, calcola la mAP con il tuo co
 
 </details>
 
-**2. mAP@0.5 alta e mAP@0.5:0.95 bassa. Significa che…**
+**2. La mAP@0.5 è alta, la mAP@0.5:0.95 è bassa. Significa che il modello…**
 
-- **A.** il modello confonde le classi
-- **B.** trova gli oggetti ma i riquadri sono imprecisi
-- **C.** mancano oggetti
+- **A.** confonde le classi
+- **B.** trova gli oggetti, ma con bounding box imprecisi
+- **C.** non trova alcuni oggetti
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Le soglie alte chiedono sovrapposizioni quasi perfette.
+**B.** Le soglie alte richiedono una sovrapposizione quasi perfetta.
 
 </details>
 
@@ -139,4 +139,4 @@ Prendi un rilevatore pubblico e un piccolo dataset, calcola la mAP con il tuo co
 
 ---
 
-[← 14. Object detection: cosa e dove](../14-object-detection/README.it.md) &nbsp;·&nbsp; [16. Segmentazione con U-Net →](../16-segmentation/README.it.md)
+[← 14. Object detection: cosa c'è e dove si trova](../14-object-detection/README.it.md) &nbsp;·&nbsp; [16. Segmentazione con U-Net →](../16-segmentation/README.it.md)

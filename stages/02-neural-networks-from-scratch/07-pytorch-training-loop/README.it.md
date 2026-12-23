@@ -2,25 +2,25 @@
 
 # Il training loop in PyTorch, riga per riga
 
-Dataset, loop, validazione e checkpoint: lo scheletro che riuserai in ogni progetto.
+Dataset, loop, validation e checkpoint: la struttura che riuserai in ogni progetto.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 80 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/02-neural-networks-from-scratch/07-pytorch-training-loop/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/pytorch-training-loop)
 
-## Perché ti serve
+## A cosa serve
 
-Hai già scritto backprop a mano, quindi PyTorch non deve più insegnarti cosa succede, solo farlo in fretta. Il loop di addestramento è sempre lo stesso in ogni progetto, dal classificatore giocattolo al fine-tuning di un LLM. Vale la pena averne uno di cui ti fidi.
+La backpropagation l'hai già scritta a mano, quindi PyTorch non deve più insegnarti che cosa succede, ma solo farlo in fretta. Il training loop è sempre lo stesso in ogni progetto, dal classificatore giocattolo al fine-tuning di un LLM: vale la pena averne uno di cui ti fidi.
 
 ## Come funziona
 
-Ogni passo ha cinque mosse, sempre in quest'ordine: **azzera** i gradienti, **calcola** le predizioni, **misura** la loss, **propaga** all'indietro, **aggiorna** i pesi. Attorno al passo ci sono tre abitudini che distinguono un esperimento da un tentativo:
+Ogni step è fatto di cinque operazioni, sempre in quest'ordine: **azzera** i gradienti, **calcola** le predizioni, **misura** la loss, fai il **backward**, **aggiorna** i pesi. A queste si aggiungono tre abitudini che trasformano un tentativo in un esperimento:
 
-- un seme fissato, così puoi ripetere il risultato;
-- una validazione a ogni epoca, in modalità `eval` e senza gradienti;
-- un checkpoint salvato solo quando la validazione migliora.
+- fissare il seed, così puoi riprodurre il risultato;
+- fare la validation a ogni epoca, in modalità `eval` e senza gradienti;
+- salvare un checkpoint solo quando la validation migliora.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Uno scheletro completo su dati sintetici. Cambia dataset e modello, il resto rimane.
+Scriviamo un training loop completo su dati sintetici. Per usarlo in un altro progetto ti basterà cambiare dataset e modello.
 
 ```python
 import torch
@@ -68,7 +68,7 @@ model.load_state_dict(state["model"])
 assert abs(evaluate() - best) < 1e-9
 ```
 
-Eseguilo: `python learn.py run 7`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 7`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 initial loss 0.691490888595581 expected ~0.69
@@ -77,31 +77,31 @@ best validation accuracy 0.958
 
 ## In produzione
 
-Quando il modello è lento, controlla nell'ordine: la GPU sta aspettando i dati? (`num_workers`, `pin_memory`); stai usando la precisione mista? (`torch.autocast`); hai provato `torch.compile`? Salva nel checkpoint anche lo stato dell'ottimizzatore, altrimenti una ripresa dopo un'interruzione non riprende davvero da dove eri.
+Se il training è lento controlla, nell'ordine: la GPU sta aspettando i dati? (`num_workers`, `pin_memory`) Stai usando la mixed precision? (`torch.autocast`) Hai provato `torch.compile`? Nel checkpoint salva anche lo stato dell'optimizer, altrimenti dopo un'interruzione non riparti davvero dal punto in cui eri.
 
-## Dove si rompe
+## Errori tipici
 
-- **Validazione in modalità train.** Il dropout resta attivo e i numeri sembrano peggiori e ballerini.
-- **`losses.append(loss)`** conserva l'intero grafo a ogni passo finché la memoria finisce. Usa `loss.item()`.
-- **Shuffle dimenticato.** Se i dati sono ordinati per classe, ogni batch insegna una sola cosa e cancella la precedente.
+- **Validation in modalità train.** Il dropout resta attivo e i numeri sembrano peggiori e instabili.
+- **`losses.append(loss)`** tiene in memoria l'intero grafo di ogni step, finché la memoria finisce. Usa `loss.item()`.
+- **Shuffle dimenticato.** Se i dati sono ordinati per classe, ogni batch insegna una cosa sola e cancella la precedente.
 
-## Esercizio: Fermarsi, riprendere, stessa curva
+## Esercizio: Interrompere, riprendere, ottenere la stessa curva
 
-Le esecuzioni lunghe vengono interrotte. Scrivi lo schedule, l'arresto anticipato e un checkpoint che ripristini **tutto**: modello, ottimizzatore, passo e stato casuale. Se ne dimentichi uno, la curva dopo la ripresa è un altro esperimento.
+I training lunghi prima o poi si interrompono. Scrivi lo scheduler, l'early stopping e un checkpoint che ripristini **tutto**: modello, optimizer, step e stato del generatore casuale. Se ne dimentichi anche solo uno, dopo la ripresa stai facendo un altro esperimento.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 7
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Trasforma lo scheletro in uno script con early stopping, learning rate che sale all'inizio e poi decresce, e ripresa da checkpoint. **È fatto quando** interrompi l'addestramento a metà, riparti e ottieni la stessa curva di una corsa intera.
+Trasforma questo codice in uno script con early stopping, learning rate con warm-up e decay, e ripresa da checkpoint. **Hai finito quando** interrompi il training a metà, lo fai ripartire e ottieni la stessa curva di un'esecuzione senza interruzioni.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
 **1. A cosa serve `model.eval()`?**
 
@@ -112,20 +112,20 @@ Trasforma lo scheletro in uno script con early stopping, learning rate che sale 
 <details>
 <summary>Risposta</summary>
 
-**B.** Per i gradienti serve `torch.no_grad()` o `inference_mode()`: sono due cose diverse.
+**B.** Per i gradienti ci sono `torch.no_grad()` e `inference_mode()`: sono due cose diverse.
 
 </details>
 
 **2. Quale checkpoint conviene tenere?**
 
-- **A.** Quello con la validazione migliore
+- **A.** Quello con la validation migliore
 - **B.** L'ultimo
-- **C.** Quello con la loss di training più bassa
+- **C.** Quello con la training loss più bassa
 
 <details>
 <summary>Risposta</summary>
 
-**A.** L'ultimo e quello con loss minima possono essere già in overfitting.
+**A.** Sia l'ultimo sia quello con la training loss minima potrebbero essere già in overfitting.
 
 </details>
 
@@ -136,4 +136,4 @@ Trasforma lo scheletro in uno script con early stopping, learning rate che sale 
 
 ---
 
-[← 6. Una rete neurale completa in NumPy](../06-neural-network/README.it.md) &nbsp;·&nbsp; [8. Quando la rete non impara →](../08-training-debugging/README.it.md)
+[← 6. Una rete neurale completa in NumPy](../06-neural-network/README.it.md) &nbsp;·&nbsp; [8. Cosa fare quando la rete non impara →](../08-training-debugging/README.it.md)

@@ -1,26 +1,26 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Sul campo](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Computer vision in produzione](../README.it.md)
 
 # Pipeline video in tempo reale
 
-Code, fotogrammi persi e regole temporali: dal flusso all'evento.
+Code, frame persi e regole temporali: come si passa da uno stream a un evento.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 70 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/06-in-the-field/26-video-pipelines/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/video-pipelines)
 
-## Perché ti serve
+## A cosa serve
 
-Una demo analizza un file. Un sistema vero riceve dodici flussi per mesi, con reti instabili e telecamere che si spengono. E nessuno vuole "persona, 0,87" trenta volte al secondo: vuole **un** messaggio quando qualcuno resta in una zona vietata per più di cinque secondi.
+Una demo analizza un file. Un sistema vero riceve dodici stream per mesi, con reti instabili e telecamere che si spengono. E nessuno vuole leggere "persona, 0,87" trenta volte al secondo: vuole **un** messaggio quando qualcuno resta in una zona vietata per più di cinque secondi.
 
 ## Come funziona
 
-La pipeline ha fasi separate, collegate da code piccole: **cattura → decodifica → modello → tracking → regole → eventi**. Tre principi:
+La pipeline è divisa in fasi collegate da code piccole: **acquisizione → decodifica → modello → tracking → regole → eventi**. I principi da seguire sono tre:
 
-- **Contropressione**: se una fase è lenta si scartano i fotogrammi vecchi. Per la sorveglianza dal vivo la freschezza vale più della completezza; per l'analisi di un archivio è il contrario.
-- **Orario di cattura**: ogni fotogramma porta l'istante in cui è stato ripreso. Durate e velocità si calcolano da lì, mai contando i fotogrammi.
-- **Dagli stati agli eventi**: le regole temporali (persistenza, isteresi, pausa dopo un allarme) trasformano segnali rumorosi in pochi eventi affidabili.
+- **Backpressure**: se una fase è lenta, si scartano i frame vecchi. Nella sorveglianza dal vivo conta di più avere l'immagine recente che averle tutte; quando si analizza un archivio è il contrario.
+- **Timestamp di acquisizione**: ogni frame porta con sé il momento in cui è stato ripreso. Durate e velocità si calcolano da lì, mai contando i frame.
+- **Dagli stati agli eventi**: le regole temporali (durata minima, isteresi, pausa dopo un allarme) trasformano segnali rumorosi in pochi eventi affidabili.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Prima il ritardo con una coda illimitata e con una da un solo posto. Poi una regola di zona con isteresi, su un segnale rumoroso.
+Prima misuriamo il ritardo con una coda senza limiti e con una da un solo posto. Poi scriviamo una regola di zona con isteresi e la proviamo su un segnale rumoroso.
 
 ```python
 from collections import deque
@@ -79,7 +79,7 @@ while t < 20:
 print(f"one message per detection: {naive}; with the rule: {events}")
 ```
 
-Eseguilo: `python learn.py run 26`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 26`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 queue=None after one minute the result is 40.03 s old, frames dropped 0
@@ -89,55 +89,55 @@ one message per detection: 119; with the rule: [(5.4, 1)]
 
 ## In produzione
 
-Decodifica con l'hardware (NVDEC, VAAPI) e tieni i fotogrammi sulla GPU: le copie avanti e indietro costano più del modello. Per molti flussi raggruppa i fotogrammi di telecamere diverse in un unico batch. Sorveglia ogni telecamera: ultimo fotogramma ricevuto, ritardo, immagine nera, sfocata o spostata. Conserva solo ciò che serve: brevi spezzoni attorno agli eventi, con una scadenza. Le regole sulla videosorveglianza vanno verificate **prima** di installare.
+Usa la decodifica hardware (NVDEC, VAAPI) e tieni i frame sulla GPU, perché le copie avanti e indietro costano più del modello. Se gli stream sono tanti, raggruppa in un unico batch i frame di telecamere diverse. Monitora ogni telecamera: ultimo frame ricevuto, ritardo, immagine nera, sfocata o spostata. Conserva solo quello che serve, cioè brevi clip intorno agli eventi, con una scadenza. Le norme sulla videosorveglianza vanno verificate **prima** dell'installazione.
 
-## Dove si rompe
+## Errori tipici
 
-- **Riconnessione assente.** I flussi RTSP cadono. Senza tentativi con attesa crescente, il sistema muore di domenica.
-- **Buffer nascosti.** Anche la libreria di cattura ha la sua coda: leggi in un processo dedicato e tieni l'ultimo.
-- **Una telecamera lenta blocca tutte.** Isola i flussi tra loro.
+- **Nessuna riconnessione.** Gli stream RTSP cadono. Senza retry con attesa crescente, il sistema si fermerà di domenica.
+- **Buffer nascosti.** Anche la libreria di acquisizione ha la sua coda: leggi in un processo dedicato e tieni solo l'ultimo frame.
+- **Una telecamera lenta che blocca tutte le altre.** Tieni gli stream isolati tra loro.
 
-## Esercizio: L'ultimo fotogramma, un allarme calmo
+## Esercizio: Ultimo frame disponibile e allarmi stabili
 
-Costruisci i due pezzi che fanno funzionare il video dal vivo: uno spazio condiviso fra thread che contiene sempre il fotogramma più recente, e un allarme a due soglie che non lampeggia quando il punteggio oscilla attorno a una di esse.
+Costruisci i due componenti che servono per il video in tempo reale: un buffer condiviso tra thread che contiene sempre il frame più recente e un allarme a due soglie, che non si accende e si spegne di continuo quando il punteggio oscilla intorno a una delle due.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 26
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Con la webcam costruisci un avviso "sei alla scrivania da più di 50 minuti". **È fatto quando** funziona per una giornata intera, sopravvive a tre scollegamenti della webcam e produce al massimo un falso avviso.
+Con la webcam costruisci un avviso "sei alla scrivania da più di 50 minuti". **Hai finito quando** funziona per una giornata intera, resiste a tre scollegamenti della webcam e genera al massimo un falso avviso.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Il modello regge 10 fps, la camera ne invia 30. Che fai?**
+**1. Il modello regge 10 fps, la telecamera ne invia 30. Che cosa fai?**
 
-- **A.** Li metti tutti in coda
-- **B.** Scarti i fotogrammi vecchi ed elabori sempre il più recente
+- **A.** Metti tutti i frame in coda
+- **B.** Scarti i frame vecchi ed elabori sempre il più recente
 - **C.** Abbassi la luminosità
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Con una coda illimitata, dopo un minuto stai guardando 40 secondi fa.
+**B.** Con una coda senza limiti, dopo un minuto stai guardando quello che è successo 40 secondi fa.
 
 </details>
 
-**2. Un allarme scatta e si spegne di continuo. Rimedio?**
+**2. Un allarme si accende e si spegne di continuo. Come rimedi?**
 
-- **A.** Un modello più grande
-- **B.** Più telecamere
-- **C.** Persistenza minima e due soglie diverse per entrare e uscire
+- **A.** Con un modello più grande
+- **B.** Con più telecamere
+- **C.** Con una durata minima e due soglie diverse per attivarlo e disattivarlo
 
 <details>
 <summary>Risposta</summary>
 
-**C.** L'isteresi impedisce che il rumore attorno a una soglia generi eventi.
+**C.** L'isteresi impedisce che il rumore intorno a una soglia generi eventi.
 
 </details>
 
@@ -149,4 +149,4 @@ Con la webcam costruisci un avviso "sei alla scrivania da più di 50 minuti". **
 
 ---
 
-[← 25. Dalla GPU al dispositivo: ONNX ed edge](../25-onnx-edge/README.it.md) &nbsp;·&nbsp; [27. Drift: accorgersi che il mondo è cambiato →](../27-drift-monitoring/README.it.md)
+[← 25. Dalla GPU ai dispositivi edge con ONNX](../25-onnx-edge/README.it.md) &nbsp;·&nbsp; [27. Drift: quando i dati cambiano →](../27-drift-monitoring/README.it.md)

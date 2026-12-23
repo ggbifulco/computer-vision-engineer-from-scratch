@@ -1,28 +1,28 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Riconoscere](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Classificare immagini](../README.it.md)
 
 # Transfer learning con pochi dati
 
-Riusare feature già imparate: congelare, scongelare, scegliere i learning rate.
+Riutilizzare feature già imparate: cosa congelare, cosa sbloccare e con quali learning rate.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 65 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/03-recognising/12-transfer-learning/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/transfer-learning)
 
-## Perché ti serve
+## A cosa serve
 
-Bordi, texture, occhi, ruote: le feature utili per riconoscere una razza di cane servono anche per trovare un difetto su una saldatura. Partire da un modello che ha già visto milioni di immagini trasforma un problema da 100.000 esempi in uno da poche centinaia.
+Bordi, texture, occhi, ruote: le feature che servono a riconoscere una razza di cane servono anche a trovare un difetto in una saldatura. Se parti da un modello che ha già visto milioni di immagini, un problema che richiederebbe 100.000 esempi si risolve con poche centinaia.
 
 ## Come funziona
 
-Tre livelli di intervento, dal più economico:
+Puoi intervenire a tre livelli, dal più economico al più costoso:
 
-1. **Feature fisse**: il backbone non cambia. Estrai i vettori una volta e addestra un classificatore lineare.
-2. **Fine-tuning parziale**: sblocchi gli ultimi stadi, più specifici del dominio.
-3. **Fine-tuning completo**: tutto si muove, con learning rate da 10 a 100 volte più basso per il backbone.
+1. **Feature extraction**: il backbone non cambia. Estrai i vettori una volta sola e addestri un classificatore lineare.
+2. **Fine-tuning parziale**: sblocchi gli ultimi stadi, che sono i più specifici per il dominio.
+3. **Fine-tuning completo**: aggiorni tutto, ma con un learning rate da 10 a 100 volte più basso per il backbone.
 
-La scelta dipende da **quanti dati** hai e da **quanto sono diversi** da quelli originali. Pochi e simili: livello 1. Molti e diversi, come radiografie o immagini satellitari: livello 3. La sequenza sicura è addestrare prima la testa, poi sbloccare.
+La scelta dipende da **quanti dati** hai e da **quanto sono diversi** da quelli originali. Se sono pochi e simili, fermati al livello 1; se sono tanti e diversi, come radiografie o immagini satellitari, passa al 3. Per andare sul sicuro, addestra prima la head e sblocca il resto dopo.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Per girare senza download, pre-addestriamo noi una rete su sette forme rumorose e la trasferiamo a tre forme nuove, con soli dieci esempi per classe.
+Per non dover scaricare nulla, il pre-training lo facciamo noi: addestriamo una rete su sette forme rumorose e la trasferiamo a tre forme nuove, con appena dieci esempi per classe.
 
 ```python
 import copy, numpy as np, torch
@@ -75,7 +75,7 @@ for mode in ("from scratch", "frozen features", "fine-tuned"):
     print(f"{mode:16s} {np.mean(acc):.1%} (worst of 5 runs {min(acc):.1%})")
 ```
 
-Eseguilo: `python learn.py run 12`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 12`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 from scratch     65.7% (worst of 5 runs 60.8%)
@@ -85,46 +85,46 @@ fine-tuned       85.8% (worst of 5 runs 83.8%)
 
 ## In produzione
 
-Con `timm` bastano due righe: `create_model(nome, pretrained=True, num_classes=0)` restituisce le feature. Per pochi dati prova backbone auto-supervisionati come DINOv2 o DINOv3: con un classificatore lineare danno spesso ottimi risultati senza fine-tuning. Usa la normalizzazione e la risoluzione previste dal modello e controlla la licenza dei pesi, che può escludere l'uso commerciale.
+Con `timm` basta una riga: `create_model(nome, pretrained=True, num_classes=0)` restituisce le feature. Se hai pochi dati prova backbone self-supervised come DINOv2 o DINOv3, che con un classificatore lineare danno spesso ottimi risultati anche senza fine-tuning. Usa la normalizzazione e la risoluzione previste dal modello, e controlla la licenza dei pesi, che potrebbe vietare l'uso commerciale.
 
-## Dove si rompe
+## Errori tipici
 
-- **Scorciatoie.** Se tutti i pezzi difettosi sono fotografati di sera, il modello impara la luce. Verifica con immagini controllate.
-- **Test troppo piccolo.** Con 20 immagini, una sola vale 5 punti. Ripeti con divisioni diverse.
-- **Stesse immagini già viste nel pre-training.** I dataset pubblici famosi danno risultati ottimistici.
+- **Scorciatoie.** Se tutti i pezzi difettosi sono stati fotografati di sera, il modello impara a riconoscere la luce. Verificalo con immagini preparate apposta.
+- **Test set troppo piccolo.** Con 20 immagini, una sola vale 5 punti. Ripeti la misura con split diversi.
+- **Immagini già viste nel pre-training.** I dataset pubblici più famosi danno risultati troppo ottimistici.
 
-## Esercizio: Velocità diverse per layer diversi
+## Esercizio: Un learning rate diverso per ogni layer
 
-I primi layer conoscono i bordi e devono muoversi appena; la testa non sa nulla e deve correre. Costruisci i gruppi dell'ottimizzatore che lo esprimono, senza weight decay su bias e normalizzazioni, e congela per bene: statistiche della batch norm comprese.
+I primi layer sanno già riconoscere i bordi e devono cambiare pochissimo, la head invece non sa ancora niente e deve imparare in fretta. Costruisci i gruppi di parametri dell'optimizer, senza weight decay su bias e normalizzazioni, e congela il backbone come si deve, comprese le statistiche della batch norm.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 12
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Raccogli con il telefono 30 foto per tre categorie tue. **È fatto quando** confronti feature fisse e fine-tuning su cinque divisioni e hai provato a ingannare il modello cambiando sfondo.
+Con il telefono scatta 30 foto per ognuna di tre categorie scelte da te. **Hai finito quando** hai confrontato feature extraction e fine-tuning su cinque split e hai provato a ingannare il modello cambiando sfondo.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Hai 200 immagini etichettate. Prima mossa?**
+**1. Hai 200 immagini etichettate. Da dove cominci?**
 
-- **A.** Una rete da zero
-- **B.** Un classificatore lineare su feature pre-addestrate
-- **C.** Raccogliere un milione di immagini
+- **A.** Da una rete addestrata da zero
+- **B.** Da un classificatore lineare su feature pre-addestrate
+- **C.** Dalla raccolta di un milione di immagini
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Si addestra in secondi e dà subito un riferimento onesto.
+**B.** Si addestra in pochi secondi e ti dà subito una baseline onesta.
 
 </details>
 
-**2. Perché dare al backbone un learning rate più basso della testa?**
+**2. Perché il backbone deve avere un learning rate più basso della head?**
 
 - **A.** Perché i suoi pesi sono già buoni e vanno solo ritoccati
 - **B.** Perché è più grande
@@ -133,7 +133,7 @@ Raccogli con il telefono 30 foto per tre categorie tue. **È fatto quando** conf
 <details>
 <summary>Risposta</summary>
 
-**A.** All'inizio la testa casuale produce gradienti grandi, che rovinerebbero le feature.
+**A.** All'inizio la head è casuale e produce gradienti grandi, che rovinerebbero le feature.
 
 </details>
 
@@ -145,4 +145,4 @@ Raccogli con il telefono 30 foto per tre categorie tue. **È fatto quando** conf
 
 ---
 
-[← 11. Data augmentation che riflette la realtà](../11-image-augmentation/README.it.md) &nbsp;·&nbsp; [13. Costruire un dataset di immagini →](../../04-locating-and-following/13-vision-data/README.it.md)
+[← 11. Data augmentation realistica](../11-image-augmentation/README.it.md) &nbsp;·&nbsp; [13. Costruire un dataset di immagini →](../../04-locating-and-following/13-vision-data/README.it.md)

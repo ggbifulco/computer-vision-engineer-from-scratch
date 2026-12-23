@@ -1,27 +1,27 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [La visione moderna](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Transformer e modelli multimodali](../README.it.md)
 
-# Modelli visione-linguaggio in pratica
+# Vision-language model nella pratica
 
-Come un LLM impara a vedere, quando usarlo e quando no.
+Come un LLM impara a vedere, quando conviene usarlo e quando no.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 60 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/05-modern-vision/23-vision-language-models/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/vision-language-models)
 
-## Perché ti serve
+## A cosa serve
 
-"L'estintore è accessibile o c'è qualcosa davanti?" Fino a poco tempo fa servivano un dataset e settimane di lavoro. Oggi un modello visione-linguaggio (VLM) risponde subito. Il mestiere diventa sapere quando fidarsi, come verificarlo e quando sostituirlo con qualcosa di mille volte più economico.
+"L'estintore è accessibile o c'è qualcosa davanti?" Fino a poco tempo fa per rispondere servivano un dataset e settimane di lavoro. Oggi un vision-language model (VLM) lo fa subito. Il lavoro diventa sapere quando fidarsi, come verificarlo e quando sostituirlo con qualcosa che costa mille volte meno.
 
 ## Come funziona
 
-La ricetta più comune ha tre pezzi: un **encoder visivo** (spesso un ViT tipo SigLIP), un **proiettore** che traduce i suoi vettori nella dimensione dell'LLM, e l'**LLM**, che li legge come se fossero parole. Si addestra prima il proiettore, poi l'insieme su esempi di istruzioni con immagini.
+Lo schema più comune ha tre componenti: un **vision encoder** (spesso un ViT come SigLIP), un **projector** che porta i suoi vettori nella dimensione dell'LLM e l'**LLM**, che li legge come se fossero parole. Prima si addestra il projector, poi tutto insieme su esempi di istruzioni con immagini.
 
-Conseguenze pratiche:
-- **La risoluzione costa token.** Un'immagine può valerne da poche centinaia a molte migliaia, e se è troppo ridotta il testo piccolo svanisce.
-- **Punti deboli**: conteggi, misure, destra e sinistra, differenze minime tra due immagini.
-- **Allucinazioni visive**: descrive oggetti plausibili che non ci sono. Un tavolo apparecchiato "deve" avere una forchetta.
+Nella pratica questo comporta che:
+- **la risoluzione si paga in token.** Un'immagine può valerne da poche centinaia a molte migliaia, e se la riduci troppo il testo piccolo diventa illeggibile;
+- **alcune cose gli riescono male**: contare, misurare, distinguere destra e sinistra, trovare piccole differenze tra due immagini;
+- **ci sono allucinazioni visive**: il modello descrive oggetti plausibili che non ci sono. Se il tavolo è apparecchiato, per lui la forchetta deve esserci.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Una valutazione che misura proprio le allucinazioni: domande in coppia, una su un oggetto presente e una su un oggetto plausibile ma assente. I due modelli sono simulati.
+Costruiamo una valutazione pensata per misurare le allucinazioni: le domande sono a coppie, una su un oggetto presente e una su un oggetto plausibile ma assente. I due modelli sono simulati.
 
 ```python
 import math, random
@@ -62,9 +62,9 @@ def monthly(images, per_image): return images * per_image
 print("1M images a month: VLM at 0.002 each = %d, own detector at 0.00002 = %d" % (monthly(1e6, .002), monthly(1e6, .00002)))
 ```
 
-Il primo modello sembra passabile nel totale. Solo la categoria "compagno assente" rivela che non sta guardando.
+Se guardi il totale, il primo modello sembra accettabile. Solo la categoria degli oggetti plausibili ma assenti rivela che non sta guardando l'immagine.
 
-Eseguilo: `python learn.py run 23`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 23`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 plausible  overall 84% | companion absent 0%, companion present 100%, present 100%, unrelated absent 100%
@@ -77,31 +77,31 @@ looking    overall 93% | companion absent 95%, companion present 93%, present 93
 
 ## In produzione
 
-Usa i VLM per documenti complessi, domande aperte, casi rari, prototipi e **pre-annotazione**. Chiedi risposte strutturate con un campo "non visibile". Ritaglia la zona interessante prima di inviarla: migliora la precisione e taglia i costi. Il percorso tipico di un prodotto maturo è VLM per partire, raccolta e revisione delle risposte, modello specializzato per i casi frequenti, VLM di riserva per gli altri.
+Usa i VLM per documenti complessi, domande aperte, casi rari, prototipi e **pre-annotazione**. Chiedi risposte strutturate, con un campo "non visibile". Prima di inviare l'immagine ritaglia la zona che ti interessa: migliora la precisione e riduce i costi. Un prodotto maturo di solito segue questo percorso: si parte con un VLM, si raccolgono e si rivedono le risposte, si addestra un modello specializzato per i casi frequenti e si tiene il VLM per tutti gli altri.
 
-## Dove si rompe
+## Errori tipici
 
-- **Istruzioni dentro le immagini.** Un cartello o uno screenshot può contenere testo ostile: vale tutto ciò che vale per la prompt injection.
-- **Coordinate a occhio.** Molti modelli danno riquadri approssimativi. Affianca un rilevatore quando serve precisione.
-- **Domande che suggeriscono la risposta.** "Dov'è il cane?" presume che ci sia. Chiedi prima se c'è.
+- **Istruzioni dentro le immagini.** Un cartello o uno screenshot può contenere testo malevolo: vale tutto quello che abbiamo detto sulla prompt injection.
+- **Coordinate approssimative.** Molti modelli restituiscono bounding box imprecisi. Se ti serve precisione, affianca un detector.
+- **Domande che suggeriscono la risposta.** "Dov'è il cane?" dà per scontato che ci sia. Chiedi prima se c'è.
 
-## Esercizio: Leggere i riquadri, scoprire le allucinazioni
+## Esercizio: Leggere i bounding box e scoprire le allucinazioni
 
-Un VLM risponde a parole, quindi i suoi riquadri vanno letti e verificati come ogni input non fidato. Poi misura le allucinazioni con domande **in coppia**: solo un modello che risponde bene sia sull'oggetto presente sia su quello assente sta davvero guardando.
+Un VLM risponde a parole, quindi i suoi bounding box vanno estratti dal testo e verificati come qualsiasi input non fidato. Poi misura le allucinazioni con domande **a coppie**: solo un modello che risponde bene sia sull'oggetto presente sia su quello assente sta davvero guardando l'immagine.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 23
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Scegli un controllo visivo reale (scaffali, cantiere, documenti), scrivi 40 domande in coppia presente/assente e valuta un VLM. **È fatto quando** conosci il tasso di allucinazione e decidi in quali casi serve una revisione umana.
+Scegli un controllo visivo reale (scaffali, un cantiere, documenti), scrivi 40 domande a coppie presente/assente e valuta un VLM. **Hai finito quando** conosci il tasso di allucinazione e hai deciso in quali casi serve una revisione umana.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
 **1. Come entra un'immagine in un LLM?**
 
@@ -112,20 +112,20 @@ Scegli un controllo visivo reale (scaffali, cantiere, documenti), scrivi 40 doma
 <details>
 <summary>Risposta</summary>
 
-**C.** Un encoder visivo produce vettori e un proiettore li adatta alla dimensione dell'LLM.
+**C.** Un vision encoder produce i vettori e un projector li adatta alla dimensione dell'LLM.
 
 </details>
 
-**2. Contare bulloni su un nastro a 60 fotogrammi al secondo. Usi un VLM?**
+**2. Devi contare bulloni su un nastro a 60 fps. Usi un VLM?**
 
-- **A.** No: un rilevatore piccolo è più veloce, economico e preciso
+- **A.** No: un detector piccolo è più veloce, economico e preciso
 - **B.** Sì, capisce tutto
-- **C.** Sì, ma con temperatura alta
+- **C.** Sì, ma con la temperatura alta
 
 <details>
 <summary>Risposta</summary>
 
-**A.** Il VLM può però pre-annotare i dati con cui addestri il rilevatore.
+**A.** Il VLM può però pre-annotare i dati con cui addestri il detector.
 
 </details>
 
@@ -137,4 +137,4 @@ Scegli un controllo visivo reale (scaffali, cantiere, documenti), scrivi 40 doma
 
 ---
 
-[← 22. Diffusione: generare togliendo rumore](../22-diffusion/README.it.md) &nbsp;·&nbsp; [24. Quantizzazione: gli stessi pesi in meno bit →](../../06-in-the-field/24-quantization/README.it.md)
+[← 22. Modelli di diffusione: generare togliendo rumore](../22-diffusion/README.it.md) &nbsp;·&nbsp; [24. Quantizzazione: gli stessi pesi in meno bit →](../../06-in-the-field/24-quantization/README.it.md)

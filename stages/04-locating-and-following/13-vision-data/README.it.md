@@ -1,26 +1,26 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Localizzare e seguire](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Detection, segmentazione e tracking](../README.it.md)
 
 # Costruire un dataset di immagini
 
-Linee guida, accordo tra annotatori, active learning e copertura.
+Linee guida, accordo tra annotatori, active learning e copertura dei casi reali.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 60 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/04-locating-and-following/13-vision-data/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/vision-data)
 
-## Perché ti serve
+## A cosa serve
 
-In un progetto di visione l'architettura si sceglie in un pomeriggio, il dataset richiede mesi e decide il risultato. Correggere 200 etichette sbagliate spesso rende più di passare al modello di moda.
+In un progetto di computer vision l'architettura si sceglie in un pomeriggio, mentre il dataset richiede mesi e decide il risultato. Correggere 200 etichette sbagliate spesso rende più che passare al modello del momento.
 
 ## Come funziona
 
-1. **Definisci** ogni classe con esempi positivi, negativi e di confine. "Graffio" è una definizione? Da quale lunghezza?
-2. **Prova** su 50 immagini con due persone e misura l'accordo. Riscrivi finché non è buono.
-3. **Copri** le condizioni reali: elenca gli assi di variazione (luce, telecamera, luogo, stagione) e conta gli esempi in ogni incrocio.
-4. **Itera** con l'*active learning*: addestri, scegli gli esempi più utili, li etichetti, ripeti.
-5. **Ripulisci**: gli esempi su cui il modello è sicuro e in disaccordo con l'etichetta sono i primi da ricontrollare.
+1. **Definisci** ogni classe con esempi positivi, negativi e dubbi. Che cos'è un "graffio"? Da quale lunghezza in poi?
+2. **Fai una prova** su 50 immagini con due persone e misura l'accordo. Riscrivi le linee guida finché non è buono.
+3. **Copri** le condizioni reali: elenca tutto quello che può variare (luce, telecamera, luogo, stagione) e conta gli esempi per ogni combinazione.
+4. **Procedi per iterazioni** con l'*active learning*: fai il training, scegli gli esempi più utili, li etichetti e ripeti.
+5. **Ripulisci**: gli esempi in cui il modello è sicuro ma non è d'accordo con l'etichetta sono i primi da ricontrollare.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Due esperimenti: trovare etichette sbagliate senza guardare tutto, e scegliere cosa etichettare.
+Facciamo due esperimenti: trovare le etichette sbagliate senza riguardarle tutte e scegliere quali immagini etichettare.
 
 ```python
 import numpy as np
@@ -64,7 +64,7 @@ first = rng.random(200) < .1; second = np.where(rng.random(200) < .08, ~first, f
 print(f"two annotators, rare defect: raw agreement {(first == second).mean():.0%}, kappa {kappa(first, second):.2f}")
 ```
 
-Eseguilo: `python learn.py run 13`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 13`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 89 wrong labels among 1797. Checking 178 suspects finds 89; checking 178 at random finds about 8
@@ -76,55 +76,55 @@ two annotators, rare defect: raw agreement 92%, kappa 0.70
 
 ## In produzione
 
-Tieni il dataset sotto versione (DVC, LakeFS o tabelle con istantanee) e accompagnalo con una scheda: origine, consenso, licenza, limiti noti. Volti e targhe sono dati personali: sfocali o raccogli una base legale prima di iniziare. I dati sintetici aiutano per casi rari o pericolosi, ma il test set deve contenere **solo** immagini reali.
+Versiona il dataset (con DVC, LakeFS o tabelle con snapshot) e accompagnalo con una scheda che riporti origine, consenso, licenza e limiti noti. Volti e targhe sono dati personali: sfocali, oppure assicurati di avere una base legale prima di iniziare. I dati sintetici aiutano nei casi rari o pericolosi, ma il test set deve contenere **solo** immagini reali.
 
-## Dove si rompe
+## Errori tipici
 
-- **Pre-annotazione accettata senza guardare.** Le persone tendono a confermare la proposta del modello e ne ereditano gli errori.
-- **Mille fotogrammi dello stesso video.** Valgono quanto dieci immagini diverse.
-- **Test set scelto con l'active learning.** Contiene solo casi difficili e non rappresenta il traffico.
+- **Pre-annotazioni accettate senza guardarle.** Le persone tendono a confermare la proposta del modello, e così ne ereditano gli errori.
+- **Mille frame dello stesso video.** Valgono quanto dieci immagini diverse.
+- **Test set scelto con l'active learning.** Contiene solo casi difficili e non rappresenta il traffico reale.
 
-## Esercizio: A caccia di quasi doppioni
+## Esercizio: Trovare le immagini quasi duplicate
 
-Due fotogrammi a un secondo di distanza, uno in training e uno nel test, sono una fuga di dati che nessuna metrica rivela. Calcola un hash percettivo, raggruppa le immagini simili anche attraverso catene, e dividi per gruppo.
+Due frame a un secondo di distanza, uno nel training e uno nel test set, sono un caso di leakage che nessuna metrica ti segnala. Calcola un hash percettivo, raggruppa le immagini simili, anche quando sono collegate solo attraverso altre, e fai lo split per gruppo.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 13
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Scrivi le linee guida per un compito ambiguo, per esempio "stanza in disordine", e fai annotare 50 immagini a due persone. **È fatto quando** il kappa supera 0,7 dopo al massimo tre revisioni.
+Scrivi le linee guida per un caso ambiguo, per esempio "stanza in disordine", e fai annotare 50 immagini a due persone. **Hai finito quando** il kappa supera 0,7 dopo al massimo tre revisioni.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Due annotatori concordano poco. Cosa fai per primo?**
+**1. Due annotatori sono poco d'accordo tra loro. Qual è la prima cosa da fare?**
 
-- **A.** Tieni il più veloce
-- **B.** Riscrivi le linee guida discutendo i casi in disaccordo
-- **C.** Addestri comunque
+- **A.** Tenere il più veloce
+- **B.** Riscrivere le linee guida discutendo i casi in cui non sono d'accordo
+- **C.** Fare comunque il training
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Il disaccordo di solito segnala una definizione ambigua, non pigrizia.
+**B.** Di solito il disaccordo indica una definizione ambigua, non poca attenzione.
 
 </details>
 
 **2. Puoi etichettare altre 500 immagini. Quali scegli?**
 
 - **A.** Le prime 500
-- **B.** 500 a caso soltanto
-- **C.** Quelle incerte e diverse tra loro, più una quota casuale
+- **B.** 500 prese soltanto a caso
+- **C.** Quelle incerte e diverse tra loro, più una parte casuale
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Le incerte insegnano di più; la quota casuale mantiene onesta la misura.
+**C.** Quelle incerte insegnano di più, la parte casuale serve a mantenere onesta la misura.
 
 </details>
 
@@ -136,4 +136,4 @@ Scrivi le linee guida per un compito ambiguo, per esempio "stanza in disordine",
 
 ---
 
-[← 12. Transfer learning con pochi dati](../../03-recognising/12-transfer-learning/README.it.md) &nbsp;·&nbsp; [14. Object detection: cosa e dove →](../14-object-detection/README.it.md)
+[← 12. Transfer learning con pochi dati](../../03-recognising/12-transfer-learning/README.it.md) &nbsp;·&nbsp; [14. Object detection: cosa c'è e dove si trova →](../14-object-detection/README.it.md)

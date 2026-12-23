@@ -1,28 +1,28 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [La visione moderna](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Transformer e modelli multimodali](../README.it.md)
 
-# Imparare dalle immagini senza etichette
+# Self-supervised learning per le immagini
 
-Contrasto, distillazione e ricostruzione: SimCLR, DINO, MAE.
+Imparare senza etichette con contrasto, distillazione e ricostruzione: SimCLR, DINO, MAE.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 70 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/05-modern-vision/21-self-supervised-vision/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/self-supervised-vision)
 
-## Perché ti serve
+## A cosa serve
 
-Etichettare costa, le immagini no: ogni fabbrica, ospedale o satellite ne produce a milioni. L'apprendimento auto-supervisionato crea il compito dai dati stessi. I backbone che ne derivano spesso superano quelli addestrati con etichette, soprattutto lontano dalle solite foto di cani e tazze.
+Etichettare costa, le immagini invece abbondano: ogni fabbrica, ospedale o satellite ne produce a milioni. Il self-supervised learning ricava il task di training direttamente dai dati. I backbone che si ottengono spesso superano quelli addestrati con le etichette, soprattutto quando ci si allontana dalle solite foto di cani e tazze.
 
 ## Come funziona
 
-Tre idee, tre famiglie:
+Ci sono tre idee, e da ognuna è nata una famiglia di metodi:
 
-- **Contrasto** (SimCLR, MoCo): due versioni alterate della stessa immagine devono avere vettori vicini, immagini diverse vettori lontani. Le augmentation definiscono ciò che va ignorato.
-- **Distillazione** (DINO): uno studente imita un insegnante che è la media mobile di sé stesso. Nessun negativo, qualche accorgimento per non collassare.
-- **Ricostruzione** (MAE): nascondi il 75% delle patch e chiedi di ricostruirle.
+- **Contrasto** (SimCLR, MoCo): due versioni modificate della stessa immagine devono avere vettori vicini, immagini diverse vettori lontani. Le augmentation stabiliscono che cosa va ignorato.
+- **Distillazione** (DINO): uno student imita un teacher, che è la media mobile dello student stesso. Non servono esempi negativi, solo qualche accorgimento per evitare il collapse.
+- **Ricostruzione** (MAE): si nasconde il 75% delle patch e si chiede alla rete di ricostruirle.
 
-Si valuta congelando la rete e addestrando sopra un classificatore lineare (*linear probe*), o cercando i vicini più prossimi.
+Per valutare le feature si congela la rete e ci si addestra sopra un classificatore lineare (*linear probe*), oppure si cercano i nearest neighbour.
 
-## Costruiscilo
+## Scriviamo il codice
 
-SimCLR su cifre, senza mai usare le etichette. Poi un classificatore lineare con soli 5 esempi per classe, confrontato con i pixel grezzi e una rete casuale.
+Implementiamo SimCLR sulle cifre senza mai usare le etichette. Poi addestriamo un classificatore lineare con appena 5 esempi per classe e lo confrontiamo con i pixel grezzi e con una rete casuale.
 
 ```python
 import copy, numpy as np, torch
@@ -75,7 +75,7 @@ f = feats(encoder); f = f / np.linalg.norm(f, axis=1, keepdims=True)
 s = f @ f.T; np.fill_diagonal(s, -1); print(f"nearest neighbour has the same digit: {(y[s.argmax(1)] == y).mean():.1%}")
 ```
 
-Eseguilo: `python learn.py run 21`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 21`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 raw pixels       linear probe, 5 labels per class: 83.7%
@@ -86,33 +86,33 @@ nearest neighbour has the same digit: 98.6%
 
 ## In produzione
 
-Quasi mai conviene pre-addestrare da zero: parti da DINOv2 o DINOv3 con pesi pubblici e congelati. Se il tuo dominio è molto lontano (microscopia, raggi X, termico), continua il pre-addestramento sulle tue immagini non etichettate. Le feature dense di DINO sono ottime anche per corrispondenze, segmentazione con pochi esempi e ricerca di anomalie.
+Fare il pre-training da zero non conviene quasi mai: parti da DINOv2 o DINOv3, con pesi pubblici e congelati. Se il tuo dominio è molto diverso (microscopia, raggi X, immagini termiche), continua il pre-training sulle tue immagini senza etichetta. Le dense feature di DINO sono ottime anche per trovare corrispondenze, per la segmentazione con pochi esempi e per l'anomaly detection.
 
-## Dove si rompe
+## Errori tipici
 
-- **Augmentation che cancella l'informazione utile.** Se conta il colore e lo alteri, la rete impara a ignorarlo.
-- **Dati non etichettati pieni di duplicati.** Nel contrasto diventano falsi negativi: respingi un'immagine da sé stessa.
-- **Fidarsi della loss.** Può scendere mentre le feature peggiorano. Valuta con una sonda lineare durante l'addestramento.
+- **Augmentation che cancella le informazioni utili.** Se il colore conta e tu lo modifichi, la rete impara a ignorarlo.
+- **Dati senza etichetta pieni di duplicati.** Con il contrasto diventano falsi negativi, cioè allontani un'immagine da sé stessa.
+- **Fidarsi della loss.** Può scendere mentre le feature peggiorano. Durante il training valuta con un linear probe.
 
-## Esercizio: Maschere, insegnanti e k-NN
+## Esercizio: Masking, teacher e k-NN
 
-Costruisci tre pezzi usati da MAE e DINO: una maschera casuale che permetta di rimettere tutto in ordine, un insegnante che segue lentamente lo studente, e la valutazione k-NN che giudica le feature senza alcun addestramento.
+Costruisci tre componenti usati da MAE e DINO: una maschera casuale che permetta di rimettere le patch in ordine, un teacher che segue lentamente lo student e la valutazione k-NN, che giudica le feature senza bisogno di altro training.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 21
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Prendi un dataset specialistico e confronta feature supervisionate, CLIP e DINO con 1, 5 e 20 esempi per classe. **È fatto quando** hai un grafico con barre d'errore e una raccomandazione motivata.
+Prendi un dataset specialistico e confronta feature supervisionate, CLIP e DINO con 1, 5 e 20 esempi per classe. **Hai finito quando** hai un grafico con le barre d'errore e una raccomandazione motivata.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Cos'è il collasso nell'apprendimento auto-supervisionato?**
+**1. Che cos'è il collapse nel self-supervised learning?**
 
 - **A.** La loss diventa infinita
 - **B.** La rete produce lo stesso vettore per ogni immagine
@@ -121,20 +121,20 @@ Prendi un dataset specialistico e confronta feature supervisionate, CLIP e DINO 
 <details>
 <summary>Risposta</summary>
 
-**B.** 'Rendi uguali due viste' ha una soluzione banale: rendi uguale tutto.
+**B.** 'Rendi uguali due viste' ha una soluzione banale: rendere uguale tutto.
 
 </details>
 
-**2. Hai 100.000 immagini, 500 etichettate. Quale piano?**
+**2. Hai 100.000 immagini, di cui 500 etichettate. Come procedi?**
 
-- **A.** Butti le non etichettate
+- **A.** Butti via quelle senza etichetta
 - **B.** Etichetti tutto a mano
-- **C.** Parti da un backbone auto-supervisionato, eventualmente adattato alle tue immagini
+- **C.** Parti da un backbone self-supervised, magari adattato alle tue immagini
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Le immagini senza etichetta insegnano comunque la struttura del dominio.
+**C.** Anche le immagini senza etichetta insegnano com'è fatto il tuo dominio.
 
 </details>
 
@@ -146,4 +146,4 @@ Prendi un dataset specialistico e confronta feature supervisionate, CLIP e DINO 
 
 ---
 
-[← 20. CLIP e la visione a vocabolario aperto](../20-clip-open-vocabulary/README.it.md) &nbsp;·&nbsp; [22. Diffusione: generare togliendo rumore →](../22-diffusion/README.it.md)
+[← 20. CLIP e i modelli open-vocabulary](../20-clip-open-vocabulary/README.it.md) &nbsp;·&nbsp; [22. Modelli di diffusione: generare togliendo rumore →](../22-diffusion/README.it.md)

@@ -1,28 +1,28 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Localizzare e seguire](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Detection, segmentazione e tracking](../README.it.md)
 
-# Tracking: la stessa auto, fotogramma dopo fotogramma
+# Tracking: seguire gli oggetti nel video
 
-Predire, abbinare, aggiornare: un tracker multi-oggetto da zero.
+Predire, abbinare, aggiornare: un multi-object tracker scritto da zero.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 75 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/04-locating-and-following/17-tracking/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/tracking)
 
-## Perché ti serve
+## A cosa serve
 
-Un rilevatore vede ogni fotogramma come se fosse il primo. Per contare chi entra, misurare velocità o capire se qualcuno è fermo da dieci minuti serve un'identità che duri nel tempo. Un buon tracker, inoltre, riempie i buchi del rilevatore gratis.
+Un detector vede ogni frame come se fosse il primo. Per contare chi entra, misurare una velocità o capire se qualcuno è fermo da dieci minuti serve un'identità che duri nel tempo. Un buon tracker, tra l'altro, copre gratis anche i buchi del detector.
 
 ## Come funziona
 
-Lo schema *tracking-by-detection* ripete tre mosse:
+L'approccio *tracking-by-detection* ripete tre passaggi:
 
-1. **Predici** dove sarà ogni traccia, con un modello di moto. Il **filtro di Kalman** tiene posizione, velocità e l'incertezza su entrambe.
-2. **Abbina** previsioni e rilevamenti: matrice dei costi (`1 − IoU`) e algoritmo ungherese.
-3. **Aggiorna** le tracce abbinate, crea quelle nuove, elimina quelle perse da troppo tempo.
+1. **Predizione**: si stima dove sarà ogni traccia con un modello di moto. Il **filtro di Kalman** tiene conto di posizione, velocità e incertezza su entrambe.
+2. **Associazione**: predizioni e detection si abbinano con una matrice dei costi (`1 − IoU`) e l'algoritmo ungherese.
+3. **Aggiornamento**: si aggiornano le tracce abbinate, si creano quelle nuove e si eliminano quelle perse da troppo tempo.
 
-Kalman pesa previsione e misura secondo la loro incertezza: se il rilevatore è rumoroso si fida di più del moto, dopo un'occlusione si fida di più della misura. **ByteTrack** aggiunge un'idea semplice ed efficace: usare in un secondo giro anche i rilevamenti a bassa confidenza, che spesso sono oggetti semicoperti.
+Il filtro di Kalman pesa predizione e misura in base alla loro incertezza: se il detector è rumoroso si fida di più del moto, dopo un'occlusione si fida di più della misura. **ByteTrack** aggiunge un'idea semplice ed efficace: in un secondo giro usa anche le detection a bassa confidenza, che spesso sono oggetti semicoperti.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Due oggetti si incrociano con rilevamenti mancanti e falsi allarmi. Confrontiamo il tracker completo con uno senza moto né pazienza.
+Due oggetti si incrociano, con detection mancanti e falsi allarmi. Confrontiamo il tracker completo con uno che non prevede il movimento e non aspetta mai.
 
 ```python
 import numpy as np
@@ -93,7 +93,7 @@ for name, kw in {"nearest box, no memory": dict(motion=False, patience=1), "Kalm
     print(f"{name:24s} identity switches per video {switches / 20:.1f}, objects covered {covered / (20 * 160):.0%}")
 ```
 
-Eseguilo: `python learn.py run 17`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 17`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 nearest box, no memory   identity switches per video 14.2, objects covered 53%
@@ -102,37 +102,37 @@ Kalman + patience        identity switches per video 0.1, objects covered 97%
 
 ## In produzione
 
-Parti da ByteTrack: nella maggior parte dei casi il miglior investimento resta il rilevatore. Se gli oggetti escono e rientrano dall'inquadratura servono embedding d'aspetto (*re-identification*), da valutare con attenzione quando si tratta di persone: privacy e normativa sui dati biometrici vengono prima della tecnica. Se la camera si muove, compensa il movimento prima di predire. Metriche: HOTA e IDF1 per l'identità, MOTA pesa soprattutto il rilevamento.
+Parti da ByteTrack, ma tieni presente che quasi sempre conviene investire prima sul detector. Se gli oggetti escono e rientrano dall'inquadratura servono degli embedding visivi (*re-identification*). Con le persone vanno usati con molta cautela: la privacy e le norme sui dati biometrici vengono prima della tecnica. Se la telecamera si muove, compensa il movimento prima della predizione. Come metriche usa HOTA e IDF1 per l'identità; la MOTA dà peso soprattutto alla detection.
 
-## Dove si rompe
+## Errori tipici
 
-- **Frequenza dei fotogrammi troppo bassa.** Se l'oggetto si sposta più della propria larghezza l'IoU è zero e l'abbinamento fallisce.
-- **Tempo calcolato in fotogrammi.** Se il flusso ne perde qualcuno le velocità sono sbagliate. Usa l'orario di cattura.
-- **Contare gli identificativi** per contare le persone. Ogni scambio aggiunge un visitatore fantasma: conta gli attraversamenti di una linea.
+- **Frame rate troppo basso.** Se tra un frame e l'altro l'oggetto si sposta più della sua larghezza, la IoU è zero e l'associazione fallisce.
+- **Tempo misurato in frame.** Se lo stream ne perde qualcuno, le velocità sono sbagliate. Usa il timestamp di acquisizione.
+- **Contare gli ID** per contare le persone. Ogni scambio aggiunge un visitatore fantasma: conta invece gli attraversamenti di una linea.
 
-## Esercizio: Contare i passaggi, recuperare i rilevamenti deboli
+## Esercizio: Contare i passaggi e recuperare le detection deboli
 
-Contare gli identificativi significa contare gli errori del tracker. Conta invece gli attraversamenti di una linea, con un margine perché chi esita sulla linea valga una volta sola. Poi implementa l'idea di ByteTrack: un secondo giro per i riquadri poco sicuri.
+Se conti gli ID, stai contando gli errori del tracker. Conta invece gli attraversamenti di una linea, con un margine per non contare più volte chi si ferma proprio lì sopra. Poi implementa l'idea di ByteTrack: un secondo giro di associazione per i box con confidenza bassa.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 17
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Conta i veicoli nei due sensi in un video stradale pubblico. **È fatto quando** l'errore rispetto al conteggio manuale di dieci minuti è sotto il 5% e hai elencato le cause degli errori rimasti.
+Conta i veicoli nei due sensi di marcia in un video stradale pubblico. **Hai finito quando** l'errore rispetto al conteggio manuale di dieci minuti è sotto il 5% e hai elencato le cause degli errori rimasti.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Perché non abbinare ogni traccia al rilevamento più vicino, una alla volta?**
+**1. Perché non basta abbinare ogni traccia alla detection più vicina, una alla volta?**
 
-- **A.** Le prime tracce possono rubare il rilevamento giusto alle altre
-- **B.** È troppo lento
-- **C.** Non funziona con i video
+- **A.** Perché le prime tracce possono prendersi la detection giusta per un'altra
+- **B.** Perché è troppo lento
+- **C.** Perché non funziona con i video
 
 <details>
 <summary>Risposta</summary>
@@ -141,16 +141,16 @@ Conta i veicoli nei due sensi in un video stradale pubblico. **È fatto quando**
 
 </details>
 
-**2. Un oggetto non viene rilevato per 5 fotogrammi. Il tracker dovrebbe…**
+**2. Un oggetto non viene rilevato per 5 frame. Che cosa dovrebbe fare il tracker?**
 
-- **A.** cancellarlo subito
-- **B.** assegnare un nuovo identificativo
-- **C.** prevederne la posizione e aspettare un po'
+- **A.** Eliminarlo subito
+- **B.** Assegnargli un nuovo ID
+- **C.** Prevederne la posizione e aspettare un po'
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Le occlusioni brevi sono normali: si elimina solo dopo una pazienza definita.
+**C.** Le occlusioni brevi sono normali: una traccia si elimina solo dopo un certo numero di frame.
 
 </details>
 
@@ -161,4 +161,4 @@ Conta i veicoli nei due sensi in un video stradale pubblico. **È fatto quando**
 
 ---
 
-[← 16. Segmentazione con U-Net](../16-segmentation/README.it.md) &nbsp;·&nbsp; [18. L'attenzione, un tensore alla volta →](../../05-modern-vision/18-attention/README.it.md)
+[← 16. Segmentazione con U-Net](../16-segmentation/README.it.md) &nbsp;·&nbsp; [18. L'attention, un tensore alla volta →](../../05-modern-vision/18-attention/README.it.md)

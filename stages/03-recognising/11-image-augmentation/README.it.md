@@ -1,29 +1,29 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Riconoscere](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Classificare immagini](../README.it.md)
 
-# Data augmentation che riflette la realtà
+# Data augmentation realistica
 
-Trasformazioni geometriche e fotometriche, con etichette che le seguono.
+Trasformazioni geometriche e fotometriche, con le etichette che si aggiornano insieme all'immagine.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 55 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/03-recognising/11-image-augmentation/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/image-augmentation)
 
-## Perché ti serve
+## A cosa serve
 
-Hai 800 foto scattate a mezzogiorno. In produzione arriveranno di sera, storte e mosse. L'augmentation insegna al modello che cosa **non** conta, e di solito costa meno di qualsiasi raccolta dati. Se però inventa situazioni impossibili, insegna cose sbagliate.
+Hai 800 foto scattate a mezzogiorno, ma in produzione arriveranno di sera, storte e mosse. La data augmentation insegna al modello che cosa **non** conta, e di solito costa meno che raccogliere altri dati. Se però inventa situazioni impossibili, gli insegna cose sbagliate.
 
 ## Come funziona
 
-Due famiglie:
+Le trasformazioni sono di due tipi:
 
-- **Geometriche**: ritaglio, specchio, rotazione, scala. Spostano i pixel, quindi devono spostare anche riquadri, maschere e punti chiave.
-- **Fotometriche**: luminosità, contrasto, sfocatura, compressione. Le annotazioni restano valide.
+- **Geometriche**: crop, flip, rotazione, scala. Spostano i pixel, quindi devono spostare anche bounding box, maschere e keypoint.
+- **Fotometriche**: luminosità, contrasto, blur, compressione. Le annotazioni restano valide.
 
-Poi ci sono quelle che mescolano esempi: **mixup** fonde due immagini e le loro etichette, **CutMix** incolla un pezzo dell'una sull'altra, **mosaic** ne unisce quattro ed è comune nei rilevatori.
+Poi ci sono quelle che combinano più esempi: **mixup** fonde due immagini e le loro etichette, **CutMix** incolla un pezzo di un'immagine su un'altra, **mosaic** ne unisce quattro ed è molto usata nell'object detection.
 
-Il criterio per scegliere è una domanda sola: *una persona esperta darebbe ancora la stessa etichetta, e questa immagine potrebbe arrivare davvero?*
+Per scegliere basta farsi una domanda: *una persona esperta darebbe ancora la stessa etichetta? E un'immagine così potrebbe arrivare davvero?*
 
-## Costruiscilo
+## Scriviamo il codice
 
-Una piccola libreria in cui immagine e riquadri viaggiano insieme, con il controllo che i riquadri restino sull'oggetto.
+Scriviamo una piccola libreria che trasforma insieme l'immagine e i bounding box, e controlliamo che i box restino sull'oggetto.
 
 ```python
 import numpy as np
@@ -77,7 +77,7 @@ img, box = scene()                                          # the classic bug: f
 print(f"flipped image with the old box: {alignment(img[:, ::-1], box):.1%}")
 ```
 
-Eseguilo: `python learn.py run 11`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 11`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 object fills its box: 100.0% on average, minimum 99.9%; dropped 9 of 300
@@ -86,55 +86,55 @@ flipped image with the old box: 0.0%
 
 ## In produzione
 
-Usa Albumentations o `torchvision.transforms.v2`, che trasformano insieme immagini, riquadri e maschere. Parti con specchio, ritaglio e colore leggero, poi aggiungi solo ciò che imita difetti osservati in produzione. Guarda sempre una griglia di 50 immagini trasformate: se fai fatica tu, hai esagerato. Per le classi rare la raccolta mirata batte l'augmentation.
+Usa Albumentations o `torchvision.transforms.v2`, che trasformano insieme immagini, bounding box e maschere. Parti da flip, crop e leggere variazioni di colore, poi aggiungi solo ciò che imita difetti visti in produzione. Guarda sempre una griglia con 50 immagini trasformate: se fai fatica tu a riconoscerle, hai esagerato. Per le classi rare una raccolta mirata funziona meglio di qualsiasi augmentation.
 
-## Dove si rompe
+## Errori tipici
 
-- **Stesso seme in ogni processo di caricamento.** Tutti i worker producono le stesse variazioni.
-- **Il colore è l'etichetta.** Se classifichi la maturazione della frutta, cambiare la tinta cambia la risposta.
-- **Augmentation offline prima della divisione.** Varianti della stessa foto finiscono in training e in test.
+- **Stesso seed in tutti i worker del data loader.** Ognuno produce le stesse variazioni.
+- **Il colore è l'etichetta.** Se devi capire quanto è matura la frutta, cambiando la tinta cambi la risposta.
+- **Augmentation fatta prima dello split.** Le varianti della stessa foto finiscono sia nel training sia nel test set.
 
-## Esercizio: Etichette che seguono i pixel
+## Esercizio: Etichette che si aggiornano con l'immagine
 
-Ruotare un'immagine richiede una riga; è ruotando i riquadri che si nascondono gli errori. Poi implementa CutMix, la cui etichetta dipende da quanta area è stata davvero incollata, non dal numero estratto a caso.
+Per ruotare un'immagine basta una riga, ma gli errori si nascondono nella rotazione dei bounding box. Dopo quella, implementa CutMix: l'etichetta dipende da quanta area è stata incollata davvero, non dal numero estratto a caso.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 11
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Prendi un classificatore e un test set "difficile" costruito da te: buio, mosso, ruotato. **È fatto quando** una tabella mostra quale trasformazione migliora quale condizione e quanto costa sulle immagini normali.
+Prendi un classificatore e prepara un test set "difficile" con foto buie, mosse e ruotate. **Hai finito quando** hai una tabella che mostra quale trasformazione migliora quale condizione e quanto si perde sulle immagini normali.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Classifichi cartelli stradali. Quale trasformazione è pericolosa?**
+**1. Stai classificando cartelli stradali. Quale trasformazione è pericolosa?**
 
-- **A.** Leggera variazione di luminosità
-- **B.** Piccolo rumore
-- **C.** Specchiatura orizzontale
+- **A.** Una leggera variazione di luminosità
+- **B.** Un po' di rumore
+- **C.** Il flip orizzontale
 
 <details>
 <summary>Risposta</summary>
 
-**C.** 'Svolta a destra' diventa 'svolta a sinistra' ma l'etichetta resta la stessa.
+**C.** 'Svolta a destra' diventa 'svolta a sinistra', ma l'etichetta resta la stessa.
 
 </details>
 
-**2. Quando si applica l'augmentation casuale?**
+**2. Quando si applica la data augmentation casuale?**
 
 - **A.** Solo in training, prima della normalizzazione
-- **B.** Anche in validazione
+- **B.** Anche in validation
 - **C.** Solo in produzione
 
 <details>
 <summary>Risposta</summary>
 
-**A.** La validazione deve misurare il modello sempre sulle stesse immagini reali.
+**A.** La validation deve misurare il modello sempre sulle stesse immagini reali.
 
 </details>
 
@@ -146,4 +146,4 @@ Prendi un classificatore e un test set "difficile" costruito da te: buio, mosso,
 
 ---
 
-[← 10. ResNet: come andare in profondità](../10-resnet/README.it.md) &nbsp;·&nbsp; [12. Transfer learning con pochi dati →](../12-transfer-learning/README.it.md)
+[← 10. ResNet: come addestrare reti profonde](../10-resnet/README.it.md) &nbsp;·&nbsp; [12. Transfer learning con pochi dati →](../12-transfer-learning/README.it.md)

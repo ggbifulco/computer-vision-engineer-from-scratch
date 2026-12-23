@@ -1,4 +1,4 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Localizzare e seguire](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Detection, segmentazione e tracking](../README.it.md)
 
 # Segmentazione con U-Net
 
@@ -6,21 +6,21 @@ Un'etichetta per ogni pixel: encoder, decoder, skip connection e Dice.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 90 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/04-locating-and-following/16-segmentation/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/segmentation)
 
-## Perché ti serve
+## A cosa serve
 
-Un riquadro attorno a una crepa non dice quanto è lunga. Per misurare aree, seguire contorni o separare un oggetto dallo sfondo serve una decisione per ogni pixel. È il compito tipico di medicina, controllo qualità, agricoltura e mappe satellitari.
+Un bounding box intorno a una crepa non ti dice quanto è lunga. Per misurare un'area, seguire un contorno o separare un oggetto dallo sfondo bisogna decidere pixel per pixel. È quello che serve in medicina, nel controllo qualità, in agricoltura e nelle mappe satellitari.
 
 ## Come funziona
 
-C'è una tensione: per capire **cosa** c'è serve guardare lontano, e quindi ridurre la risoluzione; per dire **dove** serve la risoluzione piena. **U-Net** risolve con una forma a U: l'encoder scende e capisce, il decoder risale, e le **skip connection** portano i dettagli fini direttamente da un lato all'altro.
+Ci sono due esigenze in conflitto. Per capire **che cosa** c'è nell'immagine bisogna guardare un'area ampia, e quindi ridurre la risoluzione; per dire **dove** si trova serve la risoluzione piena. La **U-Net** risolve il problema con una struttura a U: l'encoder scende e interpreta, il decoder risale, e le **skip connection** portano i dettagli fini direttamente da un lato all'altro.
 
-Tre tipi di segmentazione: **semantica** (classe per pixel), **di istanza** (oggetti separati), **panottica** (entrambe).
+Esistono tre tipi di segmentazione: **semantica** (una classe per ogni pixel), **instance** (oggetti separati) e **panottica** (entrambe).
 
-Per la loss si combinano di solito cross-entropy e **Dice**: `2·|A∩B| / (|A| + |B|)`. La prima è stabile, la seconda guarda la sovrapposizione e ignora quanto sfondo c'è.
+Per la loss di solito si combinano la cross-entropy e il **Dice**: `2·|A∩B| / (|A| + |B|)`. La prima è stabile, il secondo guarda la sovrapposizione e non si fa condizionare da quanto sfondo c'è.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Una U-Net compatta che trova crepe sottili in un'immagine rumorosa, con e senza skip connection.
+Scriviamo una U-Net compatta che trova crepe sottili in un'immagine rumorosa, e la proviamo con e senza skip connection.
 
 ```python
 import torch
@@ -69,7 +69,7 @@ for skip in (False, True):
     inter = (p * Mt).sum(); print(f"skip={skip!s:5}  Dice {2 * inter / (p.sum() + Mt.sum()):.3f}  IoU {inter / ((p + Mt) > 0).sum():.3f}")
 ```
 
-Eseguilo: `python learn.py run 16`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 16`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 cracks cover 4.2% of the pixels: predicting 'nothing' scores 95.8% accuracy and Dice 0
@@ -79,55 +79,55 @@ skip=True   Dice 0.975  IoU 0.951
 
 ## In produzione
 
-Annotare maschere costa dieci volte più dei riquadri. Un modello come SAM, guidato da clic o riquadri, prepara la bozza e la persona corregge. In medicina `nnU-Net` è un riferimento severo da battere. Su immagini grandi lavora a tasselli sovrapposti e fai la media nelle zone comuni. Valuta anche la grandezza che interessa davvero: errore sull'area, sulla lunghezza, sul conteggio.
+Annotare le maschere costa circa dieci volte più che annotare i bounding box. Puoi far preparare la bozza a un modello come SAM, guidato da clic o box, e poi farla correggere a una persona. In ambito medico `nnU-Net` è una baseline molto difficile da battere. Con immagini grandi lavora su tile sovrapposte e fai la media nelle zone in comune. Valuta anche la grandezza che ti interessa davvero, cioè l'errore su area, lunghezza o conteggio.
 
-## Dove si rompe
+## Errori tipici
 
-- **Ridimensionare le maschere con interpolazione bilineare.** Nascono classi che non esistono. Usa il vicino più prossimo.
-- **Bordi annotati in modo diverso** da persone diverse. L'IoU massima raggiungibile può essere 0,85.
-- **Artefatti a scacchiera** con le convoluzioni trasposte. Interpola e poi applica una convoluzione.
+- **Maschere ridimensionate con interpolazione bilineare.** Compaiono classi che non esistono. Usa nearest neighbour.
+- **Bordi annotati in modo diverso** da persone diverse. In questi casi la IoU massima raggiungibile può essere 0,85.
+- **Artefatti a scacchiera** dovuti alle convoluzioni trasposte. Meglio interpolare e poi applicare una convoluzione.
 
-## Esercizio: Segmentare immagini più grandi della memoria
+## Esercizio: Segmentare immagini troppo grandi per la GPU
 
-Un'immagine satellitare non entra nella GPU. Tagliala in riquadri sovrapposti, elaborali uno a uno e uniscili senza che si vedano le giunture. Poi valuta le maschere con un Dice che si comporti bene sulle immagini vuote.
+Un'immagine satellitare non entra nella memoria della GPU. Dividila in tile sovrapposte, elaborale una alla volta e ricomponi il risultato senza che si vedano le giunture. Poi valuta le maschere con un Dice che funzioni bene anche sulle immagini vuote.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 16
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Su un dataset pubblico di crepe o cellule addestra una U-Net con encoder pre-addestrato. **È fatto quando** oltre al Dice riporti l'errore percentuale su lunghezza o conteggio, su immagini di una fonte diversa.
+Su un dataset pubblico di crepe o cellule addestra una U-Net con un encoder pre-addestrato. **Hai finito quando**, oltre al Dice, riporti l'errore percentuale su lunghezza o conteggio, misurato su immagini di un'altra fonte.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
 **1. Una lesione occupa lo 0,5% dell'immagine. Con la sola cross-entropy il modello tende a…**
 
 - **A.** trovarla sempre
-- **B.** predire tutto sfondo
+- **B.** predire solo sfondo
 - **C.** non convergere mai
 
 <details>
 <summary>Risposta</summary>
 
-**B.** È corretta sul 99,5% dei pixel. Dice misura la sovrapposizione e non si lascia ingannare.
+**B.** Così ha ragione sul 99,5% dei pixel. Il Dice misura la sovrapposizione e non si lascia ingannare.
 
 </details>
 
-**2. Devi contare cellule che si toccano. Che tipo di segmentazione?**
+**2. Devi contare cellule che si toccano. Che tipo di segmentazione ti serve?**
 
 - **A.** Semantica
 - **B.** Nessuna
-- **C.** Di istanza
+- **C.** Instance segmentation
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Quella semantica dice 'cellula' per ogni pixel, senza distinguere l'una dall'altra.
+**C.** Quella semantica dice 'cellula' per ogni pixel, senza distinguere una cellula dall'altra.
 
 </details>
 
@@ -138,4 +138,4 @@ Su un dataset pubblico di crepe o cellule addestra una U-Net con encoder pre-add
 
 ---
 
-[← 15. mAP senza misteri](../15-detection-metrics/README.it.md) &nbsp;·&nbsp; [17. Tracking: la stessa auto, fotogramma dopo fotogramma →](../17-tracking/README.it.md)
+[← 15. Capire la mAP](../15-detection-metrics/README.it.md) &nbsp;·&nbsp; [17. Tracking: seguire gli oggetti nel video →](../17-tracking/README.it.md)

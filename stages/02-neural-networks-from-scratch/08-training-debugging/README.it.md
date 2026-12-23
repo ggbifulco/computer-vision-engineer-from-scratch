@@ -1,29 +1,29 @@
 [Computer Vision Engineer from scratch](../../../README.it.md) / [Reti neurali da zero](../README.it.md)
 
-# Quando la rete non impara
+# Cosa fare quando la rete non impara
 
-Un protocollo di diagnosi: dal singolo batch alle curve, un sospetto alla volta.
+Un metodo di debug: dal singolo batch alle curve, un controllo alla volta.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 60 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/02-neural-networks-from-scratch/08-training-debugging/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/training-debugging)
 
-## Perché ti serve
+## A cosa serve
 
-Le reti neurali falliscono in silenzio. Un bug normale solleva un'eccezione, uno nel training produce un modello un po' peggiore, che giustificherai con "servono più dati". La differenza tra un'ora e una settimana persa è avere un ordine in cui cercare.
+Le reti neurali falliscono in silenzio. Un bug normale solleva un'eccezione, un bug nel training produce un modello un po' peggiore, e tu darai la colpa ai pochi dati. Per perderci un'ora invece di una settimana devi sapere in che ordine cercare.
 
 ## Come funziona
 
-Procedi dal controllo più economico al più costoso e fermati al primo che fallisce.
+Parti dal controllo più economico e fermati al primo che non passa.
 
-1. **Guarda i dati**, come li vede il modello: dopo il preprocessing, con le etichette accanto.
-2. **Loss iniziale**: deve valere circa `ln K` per *K* classi.
-3. **Overfit di un batch**: otto esempi, niente regolarizzazione. La loss deve arrivare quasi a zero.
+1. **Guarda i dati** così come li vede il modello: dopo il preprocessing e con le etichette accanto.
+2. **Loss iniziale**: deve essere circa `ln K` con *K* classi.
+3. **Overfit su un batch**: otto esempi, niente regolarizzazione. La loss deve arrivare quasi a zero.
 4. **Gradienti per layer**: nessuno a zero, nessuno enorme.
-5. **Rapporto aggiornamento/peso**: circa un millesimo per passo. Molto più alto è instabile, molto più basso è fermo.
-6. **Curve complete**: solo ora ha senso parlare di dati, capacità e regolarizzazione.
+5. **Rapporto tra aggiornamento e peso**: circa un millesimo per step. Se è molto più alto il training è instabile, se è molto più basso è fermo.
+6. **Curve complete**: solo a questo punto ha senso ragionare su dati, dimensioni del modello e regolarizzazione.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Un controllo pre-volo automatico. Lo proviamo su un modello sano e su uno con un bug realistico: un `detach()` di troppo.
+Scriviamo un controllo automatico da lanciare prima del training. Lo proviamo su un modello sano e su uno con un bug realistico: un `detach()` di troppo.
 
 ```python
 import math, copy, torch
@@ -61,9 +61,9 @@ print("healthy"); preflight(Net(), x, y, 4)
 print("buggy");   preflight(Net(bug=True), x, y, 4)
 ```
 
-Nota il caso con il bug: il modello **memorizza comunque** il batch, perché l'ultimo layer basta. Solo il controllo sui gradienti lo smaschera. Per questo serve più di un test.
+Guarda il caso con il bug: il modello **impara comunque a memoria** il batch, perché l'ultimo layer basta da solo. A smascherarlo è soltanto il controllo sui gradienti. Per questo un solo test non è sufficiente.
 
-Eseguilo: `python learn.py run 8`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 8`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 healthy
@@ -79,33 +79,33 @@ buggy
 
 ## In produzione
 
-Metti il pre-volo nella CI e fallo girare su CPU a ogni modifica del modello: dura secondi. In addestramento registra sempre loss, learning rate, norma dei gradienti e qualche predizione concreta. Le predizioni raccontano ciò che le curve nascondono, per esempio un modello che risponde sempre la classe più frequente.
+Inserisci questo controllo nella CI e fallo girare su CPU a ogni modifica del modello: dura pochi secondi. Durante il training registra sempre loss, learning rate, norma dei gradienti e qualche predizione concreta. Le predizioni mostrano quello che le curve nascondono, per esempio un modello che risponde sempre con la classe più frequente.
 
-## Dove si rompe
+## Errori tipici
 
-- **Cambiare tre cose insieme.** Se migliora non sai perché, se peggiora nemmeno.
-- **Etichette e dati mescolati separatamente.** La loss resta ferma a `ln K` e tutto il resto sembra perfetto.
-- **Preprocessing diverso tra training e validazione**, per esempio una normalizzazione applicata solo a uno dei due.
+- **Cambiare tre cose insieme.** Se migliora non sai perché, e se peggiora nemmeno.
+- **Dati ed etichette mescolati separatamente.** La loss resta ferma a `ln K` e tutto il resto sembra perfetto.
+- **Preprocessing diverso tra training e validation**, per esempio una normalizzazione applicata solo a uno dei due.
 
-## Esercizio: Una visita per reti malate
+## Esercizio: Diagnosticare una rete che non impara
 
-Quando una loss non scende, tirare a indovinare è lento. Scrivi tre strumenti che dicono dov'è il problema: unità sempre spente, layer con aggiornamenti troppo grandi o troppo piccoli, e parametri che non ricevono alcun gradiente.
+Quando la loss non scende, andare a tentativi fa perdere tempo. Scrivi tre strumenti che indicano dov'è il problema: neuroni sempre spenti, layer con aggiornamenti troppo grandi o troppo piccoli, parametri che non ricevono nessun gradiente.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 8
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Prendi una tua rete funzionante e introduci tre bug diversi in tre copie. Falle diagnosticare a un collega, o a te stesso tra una settimana, usando solo il protocollo. **È fatto quando** ogni bug viene trovato in meno di quindici minuti e hai aggiunto al pre-volo il controllo che mancava.
+Prendi una tua rete che funziona, fanne tre copie e metti in ognuna un bug diverso. Fai trovare i bug a un collega, o a te stesso tra una settimana, usando solo questo metodo. **Hai finito quando** ogni bug viene trovato in meno di quindici minuti e hai aggiunto ai controlli automatici quello che mancava.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Il modello non riesce a memorizzare nemmeno 8 esempi. Cosa concludi?**
+**1. Il modello non riesce a imparare a memoria nemmeno 8 esempi. Che cosa ne deduci?**
 
 - **A.** Servono più dati
 - **B.** Serve più regolarizzazione
@@ -114,20 +114,20 @@ Prendi una tua rete funzionante e introduci tre bug diversi in tre copie. Falle 
 <details>
 <summary>Risposta</summary>
 
-**C.** Memorizzare pochi esempi è facile per qualsiasi rete sana. Se fallisce, non è questione di dati.
+**C.** Imparare a memoria pochi esempi è facile per qualsiasi rete che funzioni. Se non ci riesce, il problema non sono i dati.
 
 </details>
 
-**2. Training loss bassa, validation loss che risale. È…**
+**2. La training loss è bassa, la validation loss risale. È…**
 
 - **A.** underfitting
 - **B.** overfitting
-- **C.** learning rate troppo basso
+- **C.** un learning rate troppo basso
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Il modello continua a migliorare su ciò che ha visto e peggiora sul resto.
+**B.** Il modello continua a migliorare sui dati che ha visto e peggiora su tutti gli altri.
 
 </details>
 
@@ -138,4 +138,4 @@ Prendi una tua rete funzionante e introduci tre bug diversi in tre copie. Falle 
 
 ---
 
-[← 7. Il training loop in PyTorch, riga per riga](../07-pytorch-training-loop/README.it.md) &nbsp;·&nbsp; [9. Convoluzioni e campo recettivo →](../../03-recognising/09-convolutions/README.it.md)
+[← 7. Il training loop in PyTorch, riga per riga](../07-pytorch-training-loop/README.it.md) &nbsp;·&nbsp; [9. Convoluzioni e receptive field →](../../03-recognising/09-convolutions/README.it.md)

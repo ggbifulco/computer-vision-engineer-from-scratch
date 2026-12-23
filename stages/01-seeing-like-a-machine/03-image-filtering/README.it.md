@@ -1,24 +1,24 @@
-[Computer Vision Engineer from scratch](../../../README.it.md) / [Vedere come una macchina](../README.it.md)
+[Computer Vision Engineer from scratch](../../../README.it.md) / [Le basi delle immagini](../README.it.md)
 
-# Filtri, bordi e visione classica
+# Filtri, bordi e computer vision classica
 
-Risolvere un problema senza reti neurali, quando si può.
+Come risolvere un problema senza reti neurali, quando si può.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 65 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/computer-vision-engineer-from-scratch/blob/main/stages/01-seeing-like-a-machine/03-image-filtering/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/computer-vision-engineer/image-filtering)
 
-## Perché ti serve
+## A cosa serve
 
-Non tutto richiede una rete. Contare pastiglie, leggere un indicatore, trovare un graffio su metallo lucido: con luce controllata bastano poche operazioni sui pixel. E anche quando usi una rete, la visione classica prepara gli ingressi e ripulisce le uscite.
+Non sempre serve una rete. Contare pastiglie, leggere un indicatore, trovare un graffio su un pezzo di metallo: con una luce controllata bastano poche operazioni sui pixel. E anche quando la rete c'è, la computer vision classica serve a preparare gli input e a ripulire gli output.
 
 ## Come funziona
 
-Un **filtro** fa scorrere una piccola matrice sull'immagine e a ogni posizione calcola una somma pesata. I pesi decidono l'effetto: tutti uguali sfocano, a campana (gaussiana) sfocano con grazia, positivi da un lato e negativi dall'altro trovano i **bordi**. È la stessa operazione delle reti convoluzionali, con pesi scelti da te invece che imparati.
+Un **filtro** fa scorrere una piccola matrice sull'immagine e in ogni posizione calcola una somma pesata. L'effetto dipende dai pesi: se sono tutti uguali ottieni un blur, se hanno la forma di una gaussiana un blur più morbido, se sono positivi da una parte e negativi dall'altra trovi i **bordi**. È la stessa operazione delle reti convoluzionali, solo che i pesi li scegli tu.
 
-Una catena classica tipica: sfoca → **soglia** → pulisci con operazioni **morfologiche** → separa le **componenti connesse** → misura. Il metodo di Otsu sceglie la soglia da solo, cercando quella che separa meglio i due gruppi di luminosità.
+Una pipeline classica di solito è fatta così: blur → **soglia** → pulizia con operazioni **morfologiche** → separazione delle **componenti connesse** → misura. Il metodo di Otsu sceglie la soglia da solo, cercando quella che separa meglio i due gruppi di luminosità.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Contiamo oggetti in un'immagine rumorosa, da zero: sfocatura, Otsu, componenti connesse, misura. Poi un filtro per i bordi.
+Contiamo gli oggetti in un'immagine rumorosa scrivendo tutto da zero: blur, Otsu, componenti connesse e misure. Poi aggiungiamo un filtro per i bordi.
 
 ```python
 import numpy as np
@@ -72,7 +72,7 @@ edge = np.hypot(gx, gy)
 print("edge strength on the rim / inside:", edge[80, 38].round(), "/", edge[80, 50].round())
 ```
 
-Eseguilo: `python learn.py run 3`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 3`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 without blur: 1966 objects; with blur and minimum area: 5; truth: 5
@@ -86,46 +86,46 @@ edge strength on the rim / inside: 182.0 / 14.0
 
 ## In produzione
 
-OpenCV offre tutto questo ottimizzato: `GaussianBlur`, `threshold`, `morphologyEx`, `connectedComponentsWithStats`. Prima di scrivere codice, migliora la scena: una luce diffusa e uno sfondo uniforme valgono più di mille righe. Usa la visione classica anche come controllo di qualità: la varianza del laplaciano scopre foto sfocate prima che arrivino al modello.
+OpenCV offre tutto questo già ottimizzato: `GaussianBlur`, `threshold`, `morphologyEx`, `connectedComponentsWithStats`. Prima di scrivere codice, però, migliora la scena: una luce diffusa e uno sfondo uniforme valgono più di mille righe. Puoi usare la computer vision classica anche come controllo di qualità: la varianza del laplaciano scopre le foto sfocate prima che arrivino al modello.
 
-## Dove si rompe
+## Errori tipici
 
-- **Soglia fissa con luce variabile.** La stessa soglia fallisce al tramonto. Usa soglie adattive o controlla la luce.
-- **Oggetti che si toccano** diventano uno solo. Serve il watershed, o un modello di segmentazione.
-- **Catene di dieci parametri.** Quando ogni nuovo caso richiede una regola in più, è il momento di passare a un modello.
+- **Soglia fissa con luce variabile.** Quella che va bene a mezzogiorno non funziona più al tramonto. Usa soglie adattive o controlla l'illuminazione.
+- **Oggetti che si toccano.** Diventano uno solo. Serve l'algoritmo watershed o un modello di segmentazione.
+- **Pipeline con dieci parametri.** Quando ogni nuovo caso richiede una regola in più, è il momento di passare a un modello.
 
-## Esercizio: Pulire una maschera con la morfologia
+## Esercizio: Ripulire una maschera con la morfologia
 
-Dopo una soglia ci sono puntini da eliminare e buchi da riempire. Due operazioni, erosione e dilatazione, si combinano negli strumenti che lo fanno. Poi misura ogni oggetto, così la maschera diventa numeri utilizzabili.
+Dopo aver applicato una soglia restano puntini da eliminare e buchi da riempire. Per farlo bastano due operazioni, erosione e dilatazione, combinate nel modo giusto. Alla fine misura ogni oggetto, così dalla maschera ricavi numeri che puoi usare.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 3
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Fotografa monete su un foglio e calcola il valore totale usando solo visione classica. **È fatto quando** è corretto su 9 foto su 10 scattate con luci diverse, e hai elencato le condizioni in cui smette di funzionare.
+Fotografa delle monete su un foglio e calcola il valore totale usando soltanto computer vision classica. **Hai finito quando** il risultato è corretto su 9 foto su 10, scattate con luci diverse, e hai elencato le condizioni in cui smette di funzionare.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Telecamera fissa, luce controllata, pezzi scuri su nastro chiaro. Da dove parti?**
+**1. Telecamera fissa, luce controllata, pezzi scuri su un nastro chiaro. Da dove parti?**
 
-- **A.** Soglia e componenti connesse
-- **B.** Un modello di segmentazione da addestrare
-- **C.** Un modello multimodale
+- **A.** Da una soglia e dalle componenti connesse
+- **B.** Da un modello di segmentazione da addestrare
+- **C.** Da un modello multimodale
 
 <details>
 <summary>Risposta</summary>
 
-**A.** Funziona in microsecondi, senza etichette, ed è facile da spiegare.
+**A.** Funziona in pochissimo tempo, non richiede etichette ed è facile da spiegare.
 
 </details>
 
-**2. Perché si sfoca prima di cercare i bordi?**
+**2. Perché si applica un blur prima di cercare i bordi?**
 
 - **A.** Per rendere l'immagine più piccola
 - **B.** Perché la derivata amplifica il rumore
@@ -134,7 +134,7 @@ Fotografa monete su un foglio e calcola il valore totale usando solo visione cla
 <details>
 <summary>Risposta</summary>
 
-**B.** Un singolo pixel anomalo produce una variazione enorme.
+**B.** Basta un solo pixel anomalo per produrre una variazione enorme.
 
 </details>
 
@@ -145,4 +145,4 @@ Fotografa monete su un foglio e calcola il valore totale usando solo visione cla
 
 ---
 
-[← 2. Cos'è un'immagine per una macchina](../02-image-fundamentals/README.it.md) &nbsp;·&nbsp; [4. Geometria della fotocamera →](../04-camera-geometry/README.it.md)
+[← 2. Come una macchina vede un'immagine](../02-image-fundamentals/README.it.md) &nbsp;·&nbsp; [4. La geometria della fotocamera →](../04-camera-geometry/README.it.md)
