@@ -2,23 +2,29 @@
 
 # Stage 2: Neural networks from scratch
 
-The learning engine, before applying it to images.
+How a network learns, before applying it to images. With all the maths you need, explained from scratch.
 
 English · [Italiano](README.it.md)
 
 ## Lessons
 
-- **5. [Gradients and autodiff from scratch](05-gradients-autodiff/README.md)** (100 min): An automatic differentiation engine in 50 lines: the same principle as PyTorch.
-- **6. [A complete neural network in NumPy](06-neural-network/README.md)** (100 min): Forward pass, backprop and training on non-linear data, without a framework.
-- **7. [The PyTorch training loop, line by line](07-pytorch-training-loop/README.md)** (80 min): Dataset, loop, validation and checkpoints: the skeleton you will reuse in every project.
-- **8. [When the network will not learn](08-training-debugging/README.md)** (60 min): A diagnostic protocol: from a single batch to the curves, one suspect at a time.
+- **6. [Functions, exponentials and logarithms](06-functions-exp-log/README.md)** (120 min): What a function is, why things that double fool us, what logarithms are for, and how a model turns scores into probabilities.
+- **7. [Derivatives, gradients and the chain rule](07-derivatives-chain-rule/README.md)** (150 min): How to measure the effect of a small change, and how to follow it through many functions in a row. It is the maths that lets a model learn.
+- **8. [Probability: reasoning under uncertainty](08-probability-for-ml/README.md)** (140 min): Distributions, expected value, conditional probability and Bayes' theorem, all the way to writing a spam filter and seeing how an LLM picks the next word.
+- **9. [Statistics: telling a real result from luck](09-statistics-for-ml/README.md)** (140 min): Mean and median, spread, correlation, confidence intervals. And the question you will always ask: is the new model really better, or was it lucky?
+- **10. [Entropy and cross-entropy: measuring surprise](10-entropy-cross-entropy/README.md)** (130 min): How much an event surprises us, how uncertain a situation is, and what wrong predictions cost. This is where the loss used to train almost every model comes from.
+- **11. [Backpropagation and autograd from scratch](11-gradients-autodiff/README.md)** (170 min): Build in a hundred lines the engine that computes gradients on its own, the same one that sits inside PyTorch, and use it to train your first small network.
+- **12. [Optimisation: from gradient descent to Adam](12-optimization/README.md)** (150 min): You can compute the gradient. Now you learn to use it well: how long a step should be, why only a few examples are used at a time, and what Adam does, the most widely used way to train models.
+- **13. [Your first complete neural network](13-neural-network/README.md)** (180 min): Put the whole module together: matrices, softmax, cross-entropy, backpropagation and mini-batches. With NumPy alone you build a network that separates three intertwined spirals.
+- **14. [The training loop in PyTorch](14-pytorch-training-loop/README.md)** (140 min): Five lines repeated thousands of times: that is how almost every neural network learns. You write them one by one, add validation and checkpoints, and learn to resume an interrupted training.
+- **15. [The network does not learn: how to find the problem](15-training-debugging/README.md)** (135 min): Neural networks break silently: no error, just a mediocre model. You learn six checks to run always in the same order, and test them on five faulty networks.
 
-## Project: Personal training kit
+## Project: Your training template
 
-A PyTorch skeleton with pre-flight checks, checkpoint resume and run logging. You will use it in every later stage.
+A PyTorch template with checks before training, resuming from a checkpoint and experiment logs. You will use it in all the following modules.
 
 About 8 hours. **Done when:**
 
-- [ ] Three planted bugs are caught by the pre-flight
-- [ ] An interrupted run resumes on the same curve
-- [ ] Documented well enough for someone else to use
+- [ ] The initial checks find three bugs planted on purpose
+- [ ] An interrupted training resumes on the same curve
+- [ ] The documentation is good enough for someone else to use it

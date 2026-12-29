@@ -1,8 +1,13 @@
 pytest
 numpy
 scipy
+pandas
 scikit-learn
 torch
+pillow
+pydantic
+fastapi
+httpx
 onnx
 onnxruntime
 onnxscript
