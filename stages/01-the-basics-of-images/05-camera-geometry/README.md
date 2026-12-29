@@ -557,4 +557,4 @@ Stuck? Read [`test_exercise.py`](test_exercise.py): it shows what each function 
 
 ---
 
-[← 4. Filters, edges and classical computer vision](../04-image-filtering/README.md) &nbsp;·&nbsp; [6. Functions, exponentials and logarithms →](../../02-neural-networks-from-scratch/06-functions-exp-log/README.md)
+[← 4. Filters, edges and classical computer vision](../04-image-filtering/README.md) &nbsp;·&nbsp; [6. Git, environments and tests: working without fear of breaking everything →](../06-git-testing/README.md)

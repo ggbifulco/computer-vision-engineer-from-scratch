@@ -557,4 +557,4 @@ Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce
 
 ---
 
-[← 4. Filtri, bordi e computer vision classica](../04-image-filtering/README.it.md) &nbsp;·&nbsp; [6. Funzioni, esponenziali e logaritmi →](../../02-neural-networks-from-scratch/06-functions-exp-log/README.it.md)
+[← 4. Filtri, bordi e computer vision classica](../04-image-filtering/README.it.md) &nbsp;·&nbsp; [6. Git, ambienti e test: lavorare senza paura di rompere tutto →](../06-git-testing/README.it.md)

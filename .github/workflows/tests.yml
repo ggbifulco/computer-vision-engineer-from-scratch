@@ -24,6 +24,9 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: pytest --solution -q
+      - name: Repaired version of the final project
+        run: |  # it measures real times: a busy machine deserves a second try
+          python stages/*/project/check.py --solution || python stages/*/project/check.py --solution
 
   lessons:
     runs-on: ubuntu-latest
